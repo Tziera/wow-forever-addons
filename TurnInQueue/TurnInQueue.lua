@@ -723,6 +723,16 @@ frame:SetPoint("CENTER")
 frame:SetMovable(true)
 frame:SetResizable(true)
 frame:SetFrameStrata("MEDIUM")
+-- Above the invisible model scenes of Blizzard's widget containers (level 121
+-- seen), which take the clicks over the rows. Set before the children are
+-- made, so they are built on top of it. The client has been seen putting the
+-- panel back at level 1, so the level is fixed and set again when it shows.
+-- (300 written out: the main chunk may hold no more than 200 locals.)
+frame:SetFrameLevel(300)
+if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
+frame:HookScript("OnShow", function(self)
+    if self:GetFrameLevel() < 300 then self:SetFrameLevel(300) end
+end)
 frame:SetClampedToScreen(true)
 
 -- Newer clients expose SetResizeBounds, older ones SetMinResize/SetMaxResize.
@@ -2113,6 +2123,7 @@ end
 
 function Dock.EndDrag(f)
     f:StopMovingOrSizing()
+    if f:GetFrameLevel() < 300 then f:SetFrameLevel(300) end
     Dock.Try(f, Dock.SNAP)
 end
 

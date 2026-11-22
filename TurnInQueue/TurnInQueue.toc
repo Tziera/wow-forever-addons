@@ -2,7 +2,7 @@
 ## Title: Turn-In Queue
 ## Notes: A turn-in queue: quests that are complete leave Blizzard's tracker and land here, under a header showing whether handing them all in is enough to level.
 ## Author: Tziera
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\AddOns\TurnInQueue\icon
 ## X-License: GPL-3.0-or-later
 # Sacrificial first line: the beta client appears to drop whichever
