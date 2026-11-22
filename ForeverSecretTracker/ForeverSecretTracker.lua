@@ -144,6 +144,14 @@ local function HasPet(name)
     return false
 end
 
+-- A hunter pet keeps the beast's name until it is renamed, so it is
+-- recorded by name when it first shows up as the player's pet.
+local function HasTamed(name)
+    local key = Norm(name)
+    if db.tamed[key] then return true end
+    return UnitExists("pet") and Norm(UnitName("pet")) == key
+end
+
 local TESTS = {
     quest = QuestDone,
     onQuest = OnQuest,
@@ -155,6 +163,7 @@ local TESTS = {
     item = function(id) return db.lootedIDs[id] ~= nil or HasItem(id) end,
     itemName = function(name) return db.looted[Norm(name)] ~= nil or HasItem(name) end,
     pet = HasPet,
+    tamed = HasTamed,
     kill = function(name) return db.kills[Norm(name)] ~= nil end,
 }
 
@@ -420,6 +429,17 @@ local function OnNewPet(guid)
     Schedule()
 end
 
+local function OnUnitPet(unit)
+    if unit ~= "player" or not UnitExists("pet") then return end
+    if not (UnitCreatureFamily and UnitCreatureFamily("pet")) then return end
+    local name = UnitName("pet")
+    local key = Norm(name)
+    if not key or db.tamed[key] then return end
+    db.tamed[key] = true
+    Log("tamed", nil, name)
+    Schedule()
+end
+
 local function RecordKill(name, id)
     local key = Norm(name)
     if not key or db.kills[key] then return end
@@ -647,7 +667,7 @@ local function InitDB()
     db = ForeverSecretTrackerDB
     for _, key in ipairs({
         "accepted", "acceptedNames", "turnedIn", "turnedInNames", "looted",
-        "lootedIDs", "pets", "kills", "manual", "manualDone", "found",
+        "lootedIDs", "pets", "tamed", "kills", "manual", "manualDone", "found",
     }) do
         db[key] = db[key] or {}
     end
@@ -665,6 +685,7 @@ events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("CHAT_MSG_LOOT")
 events:RegisterEvent("BAG_UPDATE_DELAYED")
 events:RegisterEvent("NEW_PET_ADDED")
+events:RegisterEvent("UNIT_PET")
 events:RegisterEvent("ENCOUNTER_END")
 events:RegisterEvent("BOSS_KILL")
 events:RegisterEvent("PLAYER_TARGET_CHANGED")
@@ -697,6 +718,8 @@ events:SetScript("OnEvent", function(_, event, ...)
         Schedule()
     elseif event == "NEW_PET_ADDED" then
         OnNewPet(...)
+    elseif event == "UNIT_PET" then
+        OnUnitPet(...)
     elseif event == "ENCOUNTER_END" then
         local id, name, _, _, success = ...
         if success == 1 then RecordKill(name, id) end

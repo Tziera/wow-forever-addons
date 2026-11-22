@@ -10,6 +10,7 @@ local ADDON_NAME, ns = ...
 local DEFAULTS = {
     enabled = true,
     showParty = false,
+    inDungeons = true,
     fontSize = 15,
     -- where the first line's middle sits, in pixels right of and above the
     -- middle of the health bar; further lines go on away from the bar
@@ -150,9 +151,13 @@ end
 
 -- Inside dungeons every line's text is secret: it can be shown but not read.
 -- The line types still say which lines are objectives, so those go on the
--- plate as the tooltip has them, finished or not. Whose they are cannot be
--- read either; the first member named under a quest is taken to be you,
--- unless the game says the unit has nothing to do with your quests.
+-- plate as the tooltip has them, finished or not. Whose they are is hidden
+-- too (names, quest IDs and GUIDs alike), but how many members a quest lists
+-- is not. A quest the whole group has, or the only quest on a unit the game
+-- says is yours: the first member is taken to be you, unless the game says
+-- the unit has nothing to do with your quests. A quest only some have: each
+-- member's lines go on the plate with the name, since one of them may be you;
+-- the first name in white when the unit is yours, the rest greyed.
 -- Whether the unit belongs to one of your own quests: true, false, or nil
 -- when the game will not say (no API, or a secret answer).
 local function RelatedToYou(unit)
@@ -167,6 +172,14 @@ local function RelatedToYou(unit)
     return nil
 end
 
+-- How many are in your group, you included; nil when the game will not say.
+local function GroupSize()
+    if not GetNumGroupMembers then return nil end
+    local ok, size = pcall(GetNumGroupMembers)
+    if not ok or IsSecret(size) or type(size) ~= "number" then return nil end
+    return size
+end
+
 local function Joined(list)
     local text = list[1]
     for i = 2, #list do text = text .. "\n" .. list[i] end
@@ -174,32 +187,71 @@ local function Joined(list)
 end
 
 local function ProgressText(unit)
-    local mine, party = {}, {}
+    local mine, named, party = {}, {}, {}
     local unitName = UnitName and UnitName(unit)
     if IsSecret(unitName) then unitName = nil end
     local me = PlainName(UnitName and UnitName("player"))
     local own = IsFriendly(unit) and "Talk %d/%d" or "Kill %d/%d"
-    local yours, who, members = true, nil, 0
+    local yours, who = true, nil
+    -- the current quest's members whose names are hidden, each with its lines
+    local hidden, member = {}, nil
     local related
-    for _, line in ipairs(TooltipLines(unit)) do
+    local lines = TooltipLines(unit)
+    local quests = 0
+    for _, line in ipairs(lines) do
+        if line.type == QUEST_TITLE_LINE then quests = quests + 1 end
+    end
+
+    local function Grey(name, text) return PARTY_COLOR .. name .. ": " .. text .. "|r" end
+    local function Flush()
+        if #hidden == 0 then return end
+        local size = GroupSize()
+        if related == nil then related = RelatedToYou(unit) end
+        -- The tooltip may leave members out, but a unit with one quest that
+        -- the game says is yours has you under it.
+        local whole = size == nil or size <= 1 or #hidden >= size or (quests <= 1 and related == true)
+        for i, m in ipairs(hidden) do
+            for _, text in ipairs(m.lines) do
+                if not whole then
+                    -- You come first under a quest you have, so the first
+                    -- name is white when the unit is yours; the name stays.
+                    -- A quest with one name beside others is more likely
+                    -- someone else's that made the unit yours, so it stays grey.
+                    if i == 1 and related == true and #hidden >= 2 then
+                        table.insert(named, m.who .. ": " .. text)
+                    else
+                        table.insert(named, Grey(m.who, text))
+                    end
+                elseif i == 1 and related ~= false then
+                    table.insert(mine, text)
+                elseif QuestPlateProgressDB.showParty then
+                    table.insert(party, Grey(m.who, text))
+                end
+            end
+        end
+        hidden, member = {}, nil
+    end
+
+    for _, line in ipairs(lines) do
         if line.type == QUEST_TITLE_LINE then
-            yours, who, members = true, nil, 0
+            Flush()
+            yours, who = true, nil
         elseif line.type == QUEST_PLAYER_LINE then
-            members = members + 1
             if IsSecret(line.text) then
-                if related == nil then related = RelatedToYou(unit) ~= false end
-                yours, who = members == 1 and related, line.text
+                member = { who = line.text, lines = {} }
+                table.insert(hidden, member)
             else
+                member = nil
                 local name = PlainName(line.text)
                 -- Forever names you with your surname too: "Tziera Rootmender".
                 yours = name and me and (name == me or name:sub(1, #me + 1) == me .. " ") or false
                 who = name and line.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%-.*$", "") or "?"
             end
         elseif line.objective == true and IsSecret(line.text) then
-            if yours then
+            if member then
+                table.insert(member.lines, line.text)
+            else
                 table.insert(mine, line.text)
-            elseif QuestPlateProgressDB.showParty then
-                table.insert(party, PARTY_COLOR .. who .. ": " .. line.text .. "|r")
             end
         elseif line.objective ~= false then
             local name, done, needed = ParseObjective(line.text)
@@ -209,11 +261,13 @@ local function ProgressText(unit)
                 if yours then
                     table.insert(mine, text)
                 elseif QuestPlateProgressDB.showParty then
-                    table.insert(party, ("%s%s: %s|r"):format(PARTY_COLOR, who, text))
+                    table.insert(party, Grey(who, text))
                 end
             end
         end
     end
+    Flush()
+    for _, text in ipairs(named) do table.insert(mine, text) end
     for _, text in ipairs(party) do table.insert(mine, text) end
     if #mine == 0 then return nil, 0 end
     return Joined(mine), #mine
@@ -273,8 +327,16 @@ local function Clear(unit)
     plates[unit] = nil
 end
 
+-- In a dungeon or raid, where the game hides the tooltip text.
+local function InDungeon()
+    if not IsInInstance then return false end
+    local inside, kind = IsInInstance()
+    return inside and (kind == "party" or kind == "raid") or false
+end
+
 local function Update(unit)
     if not QuestPlateProgressDB.enabled then return Clear(unit) end
+    if not QuestPlateProgressDB.inDungeons and InDungeon() then return Clear(unit) end
     local plate = PlateFor(unit)
     if not plate then return Clear(unit) end
     -- the count decides: a secret text cannot be tested
@@ -316,6 +378,11 @@ end
 
 local function SetShowParty(on)
     QuestPlateProgressDB.showParty = on and true or false
+    UpdateAll()
+end
+
+local function SetInDungeons(on)
+    QuestPlateProgressDB.inDungeons = on and true or false
     UpdateAll()
 end
 
@@ -362,6 +429,22 @@ local function BuildSettingsPage(page)
     partyBox:SetScript("OnClick", function(self) SetShowParty(self:GetChecked()) end)
     page.showParty = partyBox
 
+    local dungeonBox = CreateFrame("CheckButton", "QuestPlateProgressSettingsDungeonCheck", page, "UICheckButtonTemplate")
+    dungeonBox:SetPoint("TOPLEFT", 10, -92)
+    dungeonBox:SetSize(24, 24)
+    local dungeonLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    dungeonLabel:SetPoint("LEFT", dungeonBox, "RIGHT", 2, 0)
+    dungeonLabel:SetText("Also show in dungeons and raids")
+    dungeonBox:SetScript("OnClick", function(self) SetInDungeons(self:GetChecked()) end)
+    page.inDungeons = dungeonBox
+    local dungeonNote = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    dungeonNote:SetPoint("TOPLEFT", dungeonLabel, "BOTTOMLEFT", 0, -4)
+    dungeonNote:SetWidth(460)
+    dungeonNote:SetJustifyH("LEFT")
+    dungeonNote:SetText("On by default. In dungeons and raids the game does not tell addons whose quest a line "
+        .. "belongs to, so in a group the addon has to guess and may sometimes get it wrong. Untick to hide the "
+        .. "progress there.")
+
     local function Stepper(key, y, step, get, set)
         local text = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         text:SetPoint("TOPLEFT", 14, y)
@@ -377,19 +460,20 @@ local function BuildSettingsPage(page)
         plus:SetPoint("LEFT", minus, "RIGHT", 4, 0)
         plus:SetScript("OnClick", function() set(get() + step); page.refresh() end)
     end
-    Stepper("sizeLabel", -108, 1, function() return QuestPlateProgressDB.fontSize end, SetFontSize)
-    Stepper("xLabel", -132, 2, function() return QuestPlateProgressDB.x end, SetX)
-    Stepper("yLabel", -156, 2, function() return QuestPlateProgressDB.y end, SetY)
+    Stepper("sizeLabel", -152, 1, function() return QuestPlateProgressDB.fontSize end, SetFontSize)
+    Stepper("xLabel", -176, 2, function() return QuestPlateProgressDB.x end, SetX)
+    Stepper("yLabel", -200, 2, function() return QuestPlateProgressDB.y end, SetY)
 
     local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     reset:SetSize(120, 22)
-    reset:SetPoint("TOPLEFT", 14, -184)
+    reset:SetPoint("TOPLEFT", 14, -228)
     reset:SetText("Default placement")
     reset:SetScript("OnClick", function() SetX(DEFAULTS.x); SetY(DEFAULTS.y); page.refresh() end)
 
     function page.refresh()
         page.enabled:SetChecked(QuestPlateProgressDB.enabled and true or false)
         page.showParty:SetChecked(QuestPlateProgressDB.showParty and true or false)
+        page.inDungeons:SetChecked(QuestPlateProgressDB.inDungeons and true or false)
         page.sizeLabel:SetText(("Text size: %d"):format(QuestPlateProgressDB.fontSize))
         page.xLabel:SetText(("Right of the middle: %d"):format(QuestPlateProgressDB.x))
         page.yLabel:SetText(("Above the middle: %d"):format(QuestPlateProgressDB.y))
@@ -640,6 +724,19 @@ local function Debug(unit)
     Add("related to your quests: API %s, answer %s; quests in log %s; taken as %s",
         tostring(relatedAPI ~= nil), okRelated and Describe(related) or "error",
         okCount and Describe(quests) or "?", tostring(RelatedToYou(unit)))
+    local counts, titleAt = {}, nil
+    for i, line in ipairs(TooltipLines(unit)) do
+        if line.type == QUEST_TITLE_LINE then
+            titleAt = i + 1
+            table.insert(counts, { at = titleAt, members = 0 })
+        elseif line.type == QUEST_PLAYER_LINE and titleAt then
+            counts[#counts].members = counts[#counts].members + 1
+        end
+    end
+    local parts = {}
+    for _, c in ipairs(counts) do table.insert(parts, ("line %d: %d"):format(c.at, c.members)) end
+    Add("group size %s; members per quest: %s", tostring(GroupSize()),
+        #parts > 0 and table.concat(parts, ", ") or "no quests")
     local shown, count = ProgressText(unit)
     Add("shown: %s (%d lines)", Describe(shown), count)
     QuestPlateProgressDB.debug = report
@@ -655,6 +752,7 @@ local function Help()
     print("  /qpp              -- show current state")
     print("  /qpp on | off     -- show or hide the progress text")
     print("  /qpp party on | off -- also show party members' progress")
+    print("  /qpp dungeon on | off -- also show in dungeons and raids")
     print("  /qpp size <n>     -- text size, " .. MIN_FONT_SIZE .. "-" .. MAX_FONT_SIZE)
     print("  /qpp move <x> <y> -- pixels from the middle of the health bar; minus is left/down")
     print("  /qpp x <n> | y <n> -- one of the two")
@@ -676,6 +774,9 @@ SlashCmdList["QUESTPLATEPROGRESS"] = function(input)
     elseif cmd == "party" and (rest == "on" or rest == "off") then
         SetShowParty(rest == "on")
         Msg("party members' progress %s", rest == "on" and "shown" or "hidden")
+    elseif cmd == "dungeon" and (rest == "on" or rest == "off") then
+        SetInDungeons(rest == "on")
+        Msg("progress in dungeons and raids %s", rest == "on" and "shown" or "hidden")
     elseif cmd == "size" and tonumber(rest) then
         SetFontSize(rest)
         Msg("text size %d", QuestPlateProgressDB.fontSize)

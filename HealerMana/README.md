@@ -18,6 +18,15 @@ to wait before the next pull.
 - **Seven styles**, the same as Zone Level Guide, Dungeon Level Guide and
   Turn-In Queue: Blizzard, Flat dark, Warm classic (the default), ElvUI,
   Details!, pfUI and Minimal. Text size from 50 to 200 %.
+- **Your own look over the style:** the font, the bar texture, the text
+  colour and the bar colours, either by mana level in colours you pick, in
+  mana blue or in the healer's class colour. With LibSharedMedia loaded by
+  another addon, its fonts and bar textures can be picked too.
+- **A cup on the bar of a healer who is drinking**, so you can see who is
+  already getting their mana back, with the seconds the drink has left on it.
+  Room for it is kept on every bar, so the frame does not change size when
+  someone starts drinking. A drink the cup misses can be found with
+  `/hm drink check` while drinking.
 - **Unlocked, it shows outside a group too**, with two sample bars, so it can
   be dragged and sized. Locked, it only shows in a group.
 - A settings page under *Esc → Options → AddOns*.
@@ -34,6 +43,12 @@ to wait before the next pull.
 | `/hm grow up` / `/hm grow down` | Which way more healers make the frame grow |
 | `/hm style <name>` | `blizzard`, `flat`, `warm`, `elvui`, `details`, `pfui`, `minimal` |
 | `/hm size <50-200>` | Text size in percent |
+| `/hm font <name>` | `style`, `client`, `alegreya`, `barlow`, `cinzel`, `ptsans`, `sourcesans` |
+| `/hm texture <name>` | `default`, `flat`, `raid`, `skills` |
+| `/hm bar <mode>` | `level` (style's colours), `custom` (yours), `mana`, `class` |
+| `/hm color low\|mid\|high\|text <rrggbb>` | Pick a colour; `/hm color reset` goes back to the style's |
+| `/hm drink on` / `/hm drink off` | The cup for a healer who is drinking |
+| `/hm drink check` | Whether your own buffs count as drinking, with each buff's ID |
 
 `/healermana` works too. Settings are saved per character.
 

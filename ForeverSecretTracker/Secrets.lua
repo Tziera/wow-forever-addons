@@ -8,6 +8,7 @@ local MAP = {
     ["Elwynn Forest"] = 1429,
     ["Hillsbrad Foothills"] = 1424,
     ["Loch Modan"] = 1432,
+    ["Mount Hyjal"] = 2482,
     ["Silverpine Forest"] = 1421,
     ["Stonetalon Mountains"] = 1442,
     ["Stormwind City"] = 1453,
@@ -24,6 +25,7 @@ ns.MAP = MAP
 -- `credit` is one of these or a list of them; `what` names the part found.
 local SECRET_FINDING = { name = "WoW Secret Finding & Collections", url = "https://discord.gg/wowsecrets" }
 local KISSTA96 = { name = "Kissta96 on Reddit", url = "https://www.reddit.com/user/Kissta96/" }
+local ZSASTRASZA = { name = "Zsastrasza on the WoW Secret Finding Discord", url = "https://discord.gg/wowsecrets" }
 local SEVENTEEN_UNCLES = { name = "SeventeenUncles on the WoW Secret Finding Discord", url = "https://discord.gg/wowsecrets" }
 
 -- step(text, zone, x, y, check, extra): x and y may be nil for a step
@@ -74,6 +76,19 @@ ns.SECRETS = {
                 { kill = "Sewer Beast" }, { spots = { { 71.2, 48.8 }, { 71.1, 68.0 } } }),
             step("Loot the Baby Crocolisk and use it to learn the pet.", "Stormwind City", nil, nil,
                 { pet = "Baby Crocolisk" }),
+        },
+    },
+    {
+        id = "tashkal", icon = "Ability_Hunter_Pet_Cat", kind = "pet", name = "Ta'shkal", class = { HUNTER = true },
+        credit = ZSASTRASZA,
+        zone = "Mount Hyjal", reward = "Ta'shkal <Escaped Experiment> (hunter pet): Prowl 3, Cower 6, Faster Attack VII",
+        done = { tamed = "Ta'shkal" },
+        steps = {
+            step("Pick up the Corrupted Cat Figurine in the fel pool with bones around it.", "Mount Hyjal", 47, 75,
+                { itemName = "Corrupted Cat Figurine" }),
+            step("Click the Lonely Lantern; it only reacts once you carry the figurine.", "Mount Hyjal", 26, 65),
+            step("Tame Ta'shkal when it appears.", "Mount Hyjal", 26, 65,
+                { tamed = "Ta'shkal" }, { macro = "/target Ta'shkal" }),
         },
     },
 

@@ -2,7 +2,7 @@
 ## Title: Healer Mana
 ## Notes: Shows the mana of the healers in your group or raid, one bar for each healer.
 ## Author: Tziera
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\AddOns\HealerMana\icon
 ## X-License: GPL-3.0-or-later
 # Sacrificial first line: the beta client appears to drop whichever

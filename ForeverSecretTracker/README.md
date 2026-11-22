@@ -54,6 +54,7 @@ name targeted dead). A step's `check` passes when any of its tests does:
 | `questAccepted = "Title"` | a quest with that title is in the log, was taken or was turned in |
 | `item = id` / `itemName = "Name"` | the item was looted, or is in the bags or bank |
 | `pet = "Name"` | the pet is in the collection |
+| `tamed = "Name"` | a hunter pet by that name was the player's pet (recorded when it first shows up, so a later rename does not matter) |
 | `kill = "Name"` | the NPC was seen dead |
 
 Values can be lists. `all = true` makes every test have to pass instead
@@ -150,6 +151,12 @@ SeventeenUncles on the same Discord. Items: the toy 221315, Premo's
 Poise-Demanding Uniform 221316, Student Fodder 216619. The guide shows the
 ledge and the Rugged Traveler only in pictures, so the last step does not
 say exactly what to click.
+
+Ta'shkal is from a "secret found" post on the same Discord (2026-11-17),
+credited to Zsastrasza; Wowhead Forever has it as NPC 268231. The post
+gives whole-number coordinates only, and does not say whether Ta'shkal
+spawns at the lantern or somewhere else, so the tame step points at the
+lantern.
 
 Wit's Edge has two credits: the weapon was first posted by
 [Kissta96 on Reddit](https://www.reddit.com/user/Kissta96/), the Scroll of

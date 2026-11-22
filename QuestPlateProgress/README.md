@@ -24,10 +24,19 @@ Shows your quest progress on the nameplates of the mobs you still need in
 **In dungeons** the game hides the tooltip text from addons, but lets them
 show it. So the objective lines go on the plate exactly as the tooltip has
 them ("Defias Pillager slain: 3/10"): not shortened, and finished ones too.
-The line types still say which lines are objectives. In a group, the first
-member the tooltip names under a quest is taken to be you, unless the game
-says the mob has nothing to do with your quests; the others show with
-`/qpp party on`.
+The line types still say which lines are objectives. In a group, whose
+objectives they are is hidden too, but not how many members a quest lists.
+For a quest the whole group has, or the only quest on a mob the game says
+is yours, the first member named is taken to be you (unless the game says
+the mob has nothing to do with your quests), and the others show with
+`/qpp party on`. A quest only some of the group have shows
+each member's lines with the name, since one of them may be you. When the
+game says the mob concerns your quests, the first name under each quest
+(where you are listed when you have it) is white and the rest grey. A
+quest with only one name, next to other quests, stays grey: it is more
+likely someone else's. Since the game does not say whose a quest is, this
+may not get every case right; `/qpp dungeon off` (or the box on the
+settings page) shows nothing in dungeons and raids.
 
 ## Commands
 
@@ -36,6 +45,7 @@ says the mob has nothing to do with your quests; the others show with
 | `/qpp` | Show the current settings |
 | `/qpp on` / `/qpp off` | Show or hide the text |
 | `/qpp party on\|off` | Also show party members' progress (off by default) |
+| `/qpp dungeon on\|off` | Also show in dungeons and raids (on by default) |
 | `/qpp size <n>` | Text size, 6–24 |
 | `/qpp move <x> <y>` | Move the text from the middle of the health bar, e.g. `/qpp move 0 12` |
 | `/qpp x <n>` / `/qpp y <n>` | Change only one of them |
