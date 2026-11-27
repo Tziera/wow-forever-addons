@@ -1054,11 +1054,13 @@ function ns.Layouts.Say(text)
     Msg(text)
 end
 
+-- Nil while the client has not told the realm, which it does not always do
+-- at login: a key without it would be a second entry for the same character.
 function ns.Layouts.CharacterKey()
     local name = UnitName and UnitName("player")
     if not name or name == "" or name == UNKNOWNOBJECT then return nil end
     local realm = GetRealmName and GetRealmName()
-    return (realm and realm ~= "") and (name .. "-" .. realm) or name
+    return (realm and realm ~= "") and (name .. "-" .. realm) or nil
 end
 
 -- Forever gives every character a surname: "Tziera Rootmender".
@@ -1082,7 +1084,24 @@ function ns.Layouts.Copy(t)
     return c
 end
 
+-- Versions before this one could save a character without its realm too.
+function ns.Layouts.DropOld()
+    local layouts = TurnInQueueAccountDB and TurnInQueueAccountDB.layouts
+    if not layouts then return end
+    local full = {}
+    for key, layout in pairs(layouts) do
+        if key:find("-", 1, true) and type(layout) == "table" then full[layout.name or key] = true end
+    end
+    local me = ns.Layouts.CharacterKey() and UnitName("player")
+    for key, layout in pairs(layouts) do
+        if not key:find("-", 1, true) and (key == me or (type(layout) == "table" and full[layout.name or key])) then
+            layouts[key] = nil
+        end
+    end
+end
+
 function ns.Layouts.Remember()
+    ns.Layouts.DropOld()
     local db = TurnInQueueDB
     -- A position taken from someone else is theirs, not this character's.
     if not (db and db.point) or db.layoutFrom then return end
@@ -1095,6 +1114,10 @@ function ns.Layouts.Remember()
         expandedHeight = db.expandedHeight,
     }
 end
+
+ns.Layouts.events = CreateFrame("Frame")
+ns.Layouts.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.Layouts.events:SetScript("OnEvent", function() ns.Layouts.Remember() end)
 
 -- The other characters with a saved position, by name.
 function ns.Layouts.Others()

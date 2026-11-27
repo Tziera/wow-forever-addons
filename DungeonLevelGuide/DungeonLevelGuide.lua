@@ -410,6 +410,12 @@ end
 -- are almost certainly above the beta's level cap of 30, and their numbers are
 -- still the guesses from before.
 --
+-- instance marks the wings of one dungeon with the name they share. The client
+-- has one Scarlet Monastery where the Group Finder has four, so the wings'
+-- levels are the bottoms of the Group Finder's ranges (build 71037).
+--
+-- finder is the Group Finder's name where it differs from the panel's.
+--
 -- quests = { { id = questID, name = "..." }, ... } -- related quests, empty
 -- for now. The tooltip below renders an empty list cleanly, so the addon
 -- works without it.
@@ -428,18 +434,21 @@ local DUNGEONS = {
     { name = "Gnomeregan",                   level = 25, bossLevel = 34, lfgID = 13 },
     { name = "Excavation Site: Wetlands",    level = 26, lfgID = 3274 },
     { name = "City of Dalaran",              level = 28, lfgID = 3271 },
-    { name = "Scarlet Monastery",            level = 30, bossLevel = 42, lfgID = 17 },
+    { name = "Scarlet Monastery - Graveyard", level = 30, bossLevel = 34, lfgID = 17, instance = "Scarlet Monastery" },
+    { name = "Scarlet Monastery - Library",  level = 33, bossLevel = 37, lfgID = 17, instance = "Scarlet Monastery" },
+    { name = "Scarlet Monastery - Armory",   level = 36, bossLevel = 40, lfgID = 17, instance = "Scarlet Monastery" },
+    { name = "Scarlet Monastery - Cathedral", level = 38, bossLevel = 42, lfgID = 17, instance = "Scarlet Monastery" },
     { name = "Razorfen Downs",               level = 34, bossLevel = 41, lfgID = 19 },
     { name = "Uldaman",                      level = 35, bossLevel = 47, lfgID = 21 },
     { name = "Maraudon",                     level = 42, bossLevel = 51, lfgID = 25 },
-    { name = "Zul'Farak",                    level = 42, bossLevel = 48, lfgID = 23 },
+    { name = "Zul'Farak",                    level = 42, bossLevel = 48, lfgID = 23, finder = "Zul'Farrak" },
     { name = "Sunken Temple",                level = 45, bossLevel = 55, lfgID = 27 },
     { name = "Blackrock Depths",             level = 48, bossLevel = 59, lfgID = 29 },
     { name = "Lower Blackrock Spire",        level = 53, bossLevel = 60, lfgID = 31 },
     { name = "Upper Blackrock Spire",        level = 53, bossLevel = 60, lfgID = 43 },
-    { name = "Dire Maul - East",             level = 54, bossLevel = 60, lfgID = 33 },
-    { name = "Dire Maul - North",            level = 54, bossLevel = 60, lfgID = 37 },
-    { name = "Dire Maul - West",             level = 54, bossLevel = 60, lfgID = 35 },
+    { name = "Dire Maul - East",             level = 54, bossLevel = 60, lfgID = 33, finder = "Dire Maul (East)" },
+    { name = "Dire Maul - North",            level = 54, bossLevel = 60, lfgID = 37, finder = "Dire Maul (North)" },
+    { name = "Dire Maul - West",             level = 54, bossLevel = 60, lfgID = 35, finder = "Dire Maul (West)" },
     { name = "Stratholme",                   level = 55, bossLevel = 60, lfgID = 39 },
     { name = "Scholomance",                  level = 57, bossLevel = 60, lfgID = 2 },
 
@@ -500,7 +509,9 @@ local DUNGEONS = {
 --
 -- chain/chainGiver/... is the FIRST quest of the chain this one belongs to,
 -- which is the one you actually have to go and pick up. 62 of the 144 are part
--- of a chain.
+-- of a chain. chainAlso = { { id, name } } lists quests on the way to the
+-- chain that it can be started without, such as a breadcrumb: having one in
+-- the log also counts as being on the chain.
 --
 -- faction = "A"/"H" is which side can take the quest; absent means both.
 -- 93 of the 148 lines carry one. 92 of those come straight from the race mask
@@ -610,6 +621,7 @@ local DUNGEON_QUESTS = {
     },
     ["Gnomeregan"] = {
         { id = 2929, name = "The Grand Betrayal", faction = "A", giver = "High Tinker Mekkatorque", where = "Ironforge", x = 69, y = 49, mapID = 1455 },
+        { id = 2962, name = "The Only Cure is More Green Glow", faction = "A", giver = "Ozzie Togglevolt", where = "Dun Morogh", x = 46, y = 49, mapID = 1426, chain = "Gnogaine", chainID = 2926, chainGiver = "Ozzie Togglevolt", chainWhere = "Dun Morogh", chainX = 46, chainY = 49, chainMapID = 1426, chainAlso = { { id = 2927, name = "The Day After" } }, note = "Gnogaine is done outside the instance. The Day After, from Gnoarn in Ironforge, sends you to Ozzie." },
     },
     ["Hall of Thanes"] = {
         { id = 96393, name = "Old Ironforge Incursion", faction = "A", giver = "Earthseer Farsen", where = "Dun Morogh", x = 65, y = 58, mapID = 1426, note = "Needs Underground Map, from the Dark Iron Map that Dark Iron Spies drop." },
@@ -667,15 +679,31 @@ local DUNGEON_QUESTS = {
         { id = 95250, name = "Abominable Creatures", faction = "A", giver = "Captain Truman", inside = true, note = "Captain Truman stands right inside the entrance and carries a quest marker, so the minimap finds him." },
         { id = 97288, name = "Unending Torment", faction = "H", inside = true, fromDrop = true, note = "The Abominable Head drops off The Baron -- one named kill, not something the trash hands you." },
     },
-    ["Scarlet Monastery"] = {
+    ["Scarlet Monastery - Graveyard"] = {
         { id = 1051, name = "Vorrel's Revenge", faction = "H", giver = "Vorrel Sengutz" },
-        { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458 },
+        { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
+        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
+    },
+    ["Scarlet Monastery - Library"] = {
+        { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
         { id = 1160, name = "Test of Lore", faction = "H", giver = "Parqual Fintallas", where = "Undercity", x = 58, y = 65, mapID = 1458, chain = "Test of Faith", chainID = 1149, chainGiver = "Dorn Plainstalker", chainWhere = "Thousand Needles", chainX = 54, chainY = 42, chainMapID = 1441 },
         { id = 1049, name = "Compendium of the Fallen", faction = "H", giver = "Sage Truthseeker", where = "Thunder Bluff", x = 34, y = 47, mapID = 1456 },
         { id = 1050, name = "Mythology of the Titans", faction = "A", giver = "Librarian Mae Paledust", where = "Ironforge", x = 75, y = 12, mapID = 1455 },
-        { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443 },
-        { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458 },
-        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416 },
+        { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
+    },
+    ["Scarlet Monastery - Armory"] = {
+        { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
+        { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
+    },
+    ["Scarlet Monastery - Cathedral"] = {
+        { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
+        { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
+        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
     },
     ["Scholomance"] = {
         { id = 5529, name = "Plagued Hatchlings", giver = "Betina Bigglezink", where = "Eastern Plaguelands", x = 82, y = 60, mapID = 1423 },
@@ -994,11 +1022,15 @@ local COMPLETED_ALPHA = 0.45
 
 -- Tagged as dungeon quests by the game but done outside, as steps on the way
 -- to one. Never filed under a dungeon; the chain of the quest they lead to
--- names them.
+-- names them. Breadcrumbs are here too: ZoneLevelGuide points them on.
 local OUTSIDE = {
     [1489] = true, -- Hamuul Runetotem, before Leaders of the Fang
     [1490] = true, -- Nara Wildmane
     [6562] = true, -- Trouble in the Deeps, before The Essence of Aku'Mai
+    [2925] = true, -- Klockmort's Essentials, breadcrumb to Essential Artificials
+    [2927] = true, -- The Day After, breadcrumb to Gnogaine
+    [2931] = true, -- Castpipe's Task, breadcrumb to Data Rescue
+    [2926] = true, -- Gnogaine, before The Only Cure is More Green Glow
 }
 
 local HAND_WRITTEN = {}
@@ -1014,18 +1046,20 @@ local TEXT_ALIASES = {
     ["Sunken Temple"] = { "temple of atal'hakkar" },
 }
 
--- The one dungeon a text names, or nil when it names none or several.
+-- The name of the one dungeon a text names, or nil when it names none or
+-- several. Wings answer with the name they share.
 local function DungeonForText(text)
     if type(text) ~= "string" or text == "" then return nil end
     local lower = text:lower()
     local found
     for _, d in ipairs(DUNGEONS) do
-        local names = { d.name:lower() }
+        local filed = d.instance or d.name
+        local names = { filed:lower() }
         for _, alias in ipairs(TEXT_ALIASES[d.name] or {}) do table.insert(names, alias) end
         for _, name in ipairs(names) do
             if lower:find(name, 1, true) then
-                if found and found ~= d then return nil end
-                found = d
+                if found and found ~= filed then return nil end
+                found = filed
             end
         end
     end
@@ -1065,8 +1099,8 @@ local function LearnFromQuestTexts()
     if type(recorded) ~= "table" then return end
     for questID, q in pairs(recorded) do
         if q.dungeon and q.text and not DungeonLevelGuideDB.learned[questID] then
-            local d = DungeonForText(q.text)
-            if d then LearnQuest(questID, d.name, false) end
+            local name = DungeonForText(q.text)
+            if name then LearnQuest(questID, name, false) end
         end
     end
 end
@@ -1087,7 +1121,7 @@ local function LearnedFor(d)
 
     local out = {}
     for id, l in pairs(merged) do
-        if l.dungeon == d.name and not HAND_WRITTEN[id] then
+        if (l.dungeon == d.name or l.dungeon == d.instance) and not HAND_WRITTEN[id] then
             table.insert(out, {
                 id = id,
                 name = l.title or ("Quest " .. id),
@@ -1450,11 +1484,13 @@ function ns.Layouts.Say(text)
     print(PREFIX .. text)
 end
 
+-- Nil while the client has not told the realm, which it does not always do
+-- at login: a key without it would be a second entry for the same character.
 function ns.Layouts.CharacterKey()
     local name = UnitName and UnitName("player")
     if not name or name == "" or name == UNKNOWNOBJECT then return nil end
     local realm = GetRealmName and GetRealmName()
-    return (realm and realm ~= "") and (name .. "-" .. realm) or name
+    return (realm and realm ~= "") and (name .. "-" .. realm) or nil
 end
 
 -- Forever gives every character a surname: "Tziera Rootmender".
@@ -1478,7 +1514,24 @@ function ns.Layouts.Copy(t)
     return c
 end
 
+-- Versions before this one could save a character without its realm too.
+function ns.Layouts.DropOld()
+    local layouts = DungeonLevelGuideAccountDB and DungeonLevelGuideAccountDB.layouts
+    if not layouts then return end
+    local full = {}
+    for key, layout in pairs(layouts) do
+        if key:find("-", 1, true) and type(layout) == "table" then full[layout.name or key] = true end
+    end
+    local me = ns.Layouts.CharacterKey() and UnitName("player")
+    for key, layout in pairs(layouts) do
+        if not key:find("-", 1, true) and (key == me or (type(layout) == "table" and full[layout.name or key])) then
+            layouts[key] = nil
+        end
+    end
+end
+
 function ns.Layouts.Remember()
+    ns.Layouts.DropOld()
     local db = DungeonLevelGuideDB
     -- A position taken from someone else is theirs, not this character's.
     if not (db and db.point) or db.layoutFrom then return end
@@ -1491,6 +1544,10 @@ function ns.Layouts.Remember()
         expandedHeight = db.expandedHeight,
     }
 end
+
+ns.Layouts.events = CreateFrame("Frame")
+ns.Layouts.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.Layouts.events:SetScript("OnEvent", function() ns.Layouts.Remember() end)
 
 -- The other characters with a saved position, by name.
 function ns.Layouts.Others()
@@ -2174,12 +2231,16 @@ local lastProgress, progressInstance = {}, nil
 local function CheckDungeonProgress()
     local instanceName = CurrentInstanceName()
     local d = instanceName and DungeonForInstance(instanceName)
+    local filed = d and d.name
+    for _, wing in ipairs(DUNGEONS) do
+        if not filed and instanceName and wing.instance == instanceName then filed = instanceName end
+    end
     local now = QuestProgress()
-    if d and progressInstance == instanceName then
+    if filed and progressInstance == instanceName then
         for questID, done in pairs(now) do
             local before = lastProgress[questID]
             if (before == nil or done > before) and IsDungeonTagged(questID) then
-                LearnQuest(questID, d.name, true)
+                LearnQuest(questID, filed, true)
             end
         end
     end
@@ -2336,7 +2397,7 @@ end
 -- such thing (beta, build 69977).
 function ActivityFor(d)
     if not availableActivities then return nil end
-    local wanted = d.name:lower()
+    local wanted = (d.finder or d.name):lower()
     local exact = availableActivities[wanted]
     if exact then return exact end
     for name, activity in pairs(availableActivities) do
@@ -2591,6 +2652,14 @@ function ShowQuestTooltip(row, q)
             GameTooltip:AddLine("The chain's first quest is already done.", 0.2, 1, 0.2)
         elseif rootStatus == "active" or rootStatus == "ready" then
             GameTooltip:AddLine("The chain's first quest is in your log.", 0.2, 1, 0.2)
+        else
+            for _, step in ipairs(q.chainAlso or {}) do
+                local status = GetQuestStatus(step.id)
+                if status == "active" or status == "ready" then
+                    GameTooltip:AddLine(("On the way to the chain: %s is in your log."):format(step.name), 0.2, 1, 0.2)
+                    break
+                end
+            end
         end
     end
 

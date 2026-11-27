@@ -380,6 +380,15 @@ end
 -- map marker is only the entrance. Otherwise where the map shows something
 -- to do decides, and a quest it shows nothing for counts as being where it
 -- was picked up, which is the header it is under.
+local function TakenIn(questID)
+    for _, saved in ipairs({ ZoneLevelGuideDB, ZoneLevelGuideAccountDB }) do
+        local quests = type(saved) == "table" and type(saved.quests) == "table" and saved.quests
+        local quest = quests and quests[questID]
+        if type(quest) == "table" and type(quest.zone) == "string" then return quest.zone end
+    end
+    return nil
+end
+
 local function Rank(questID, q, place, objectiveZones)
     local dungeon, zone = place.dungeon, place.zone
     local zoneRank = dungeon and 1 or 0
@@ -395,6 +404,8 @@ local function Rank(questID, q, place, objectiveZones)
         return 2
     end
     if zone and SameName(q.header, zone.name) then return zoneRank end
+    -- A header that is not a place ("Cooking"): where ZoneLevelGuide saw it taken.
+    if zone and SameName(TakenIn(questID), zone.name) then return zoneRank end
     return 2
 end
 
@@ -437,7 +448,9 @@ local function Sort()
         sorting = true
         for questID, q in pairs(log) do
             if not (q.complete and TIQTakes(questID)) and not db.untracked[questID] then
-                local here = Rank(questID, q, place, objectiveZones) < 2
+                -- In a dungeon only its own quests are here; the zone around
+                -- it is still sorted next, but not watched.
+                local here = Rank(questID, q, place, objectiveZones) < (place.dungeon and 1 or 2)
                 local watched = Watch.IsWatched(questID, q)
                 if here and not watched then
                     pcall(Watch.Add, questID, q)

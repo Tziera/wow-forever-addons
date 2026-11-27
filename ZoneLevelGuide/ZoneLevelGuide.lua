@@ -379,7 +379,8 @@ end
 -- The Group Finder knows each zone's level range but not whose it is, so the
 -- side comes from here: "A" and "H" for a faction's own zones, nothing for
 -- contested ground. shared marks a starting zone both factions begin in,
--- pvp a zone both factions fight over.
+-- pvp a zone both factions fight over, neutralTown one faction's zone with a
+-- town that gives quests to both (Ratchet).
 -- mapID is the zone's uiMapID, used to open the world map on it. Keys are
 -- spelled the way the Group Finder spells them.
 -- ------------------------------------------------------------
@@ -387,7 +388,7 @@ end
 local ZONES = {
     ["Durotar"] = { side = "H", mapID = 1411 },
     ["Mulgore"] = { side = "H", mapID = 1412 },
-    ["The Barrens"] = { side = "H", mapID = 1413 },
+    ["The Barrens"] = { side = "H", neutralTown = true, mapID = 1413 },
     ["Tirisfal Glades"] = { side = "H", mapID = 1420 },
     ["Silverpine Forest"] = { side = "H", mapID = 1421 },
     -- A PvP zone, by the user (2026-10-20).
@@ -440,6 +441,8 @@ local ZONES = {
     -- Not a city, and not in the Group Finder either; listed the same way,
     -- for its quests alone (the druids' trips there).
     ["Moonglade"] = { mapID = 1450, city = true },
+    -- The dungeon city in Alterac Mountains: the quests given at its gates.
+    ["City of Dalaran"] = { mapID = 1416, city = true },
 }
 ns.ZONES = ZONES
 
@@ -1531,11 +1534,6 @@ local function QuestStatus(questID, depth)
     return "open"
 end
 
--- A breadcrumb is no longer offered once you have the quest it leads to.
-local function BreadcrumbSpent(q, id)
-    return q.leadsTo ~= nil and QuestStatus(id) == "open" and QuestStatus(q.leadsTo) ~= "open"
-end
-
 -- One table rather than more locals: the main chunk may hold no more than 200.
 local Chains = {}
 
@@ -1648,12 +1646,22 @@ function Chains.Instead(q, id, depth)
     return nil
 end
 
+-- A breadcrumb is no longer offered once you have the quest it leads to,
+-- or once that one is closed by the other of an either-or (Gakin's Summons
+-- after Ironforge's The Slaughtered Lamb). "taken", the closing quest, or nil.
+function Chains.BreadcrumbSpent(q, id)
+    if q.leadsTo == nil or QuestStatus(id) ~= "open" then return nil end
+    if QuestStatus(q.leadsTo) ~= "open" then return "taken" end
+    local target = AllQuests()[q.leadsTo]
+    return target and Chains.Instead(target, q.leadsTo) or nil
+end
+
 -- Never to be taken again: the other of an either-or is done, the quest it
 -- can only be done during is, or a breadcrumb's target is taken. The "hide
 -- handed in" filter counts it as done.
 local function ClosedForGood(q, id)
     if Chains.Instead(q, id) then return true end
-    if BreadcrumbSpent(q, id) then return true end
+    if Chains.BreadcrumbSpent(q, id) then return true end
     return q.during ~= nil and QuestStatus(q.during) == "done"
 end
 
@@ -1720,7 +1728,8 @@ local function QuestsIn(zoneName, window, level)
         inWindow = inWindow and not (Class.Ahead(q, playerLevel, id) and QuestStatus(id) ~= "active")
         if inWindow and Class.ForYou(q) and ForYourRace(q) and ReachedLegacy(q) and Holiday.Shown(q, id) then
             local otherSide = q.side and mine and q.side ~= mine
-            if otherSide and ZoneLevelGuideDB.hideOtherSide then
+            -- One in your log is yours, whatever side recorded it.
+            if otherSide and ZoneLevelGuideDB.hideOtherSide and QuestStatus(id) ~= "active" then
                 hidden = hidden + 1
             elseif ZoneLevelGuideDB.hideDone and (QuestStatus(id) == "done" or ClosedForGood(q, id)) then
                 hidden = hidden + 1
@@ -1979,7 +1988,7 @@ function frame.Search.Entries(query, level)
         local hit = frame.Search.Text(q, id):find(query, 1, true)
         local otherSide = q.side and mine and q.side ~= mine
         if hit and Class.ForYou(q) and ForYourRace(q) and ReachedLegacy(q) and Holiday.Shown(q, id)
-            and not (otherSide and ZoneLevelGuideDB.hideOtherSide)
+            and not (otherSide and ZoneLevelGuideDB.hideOtherSide and QuestStatus(id) ~= "active")
             and not (ZoneLevelGuideDB.hideDone and (QuestStatus(id) == "done" or ClosedForGood(q, id))) then
             local entry = { id = id }
             for k, v in pairs(q) do entry[k] = v end
@@ -2154,11 +2163,13 @@ function ns.Layouts.Say(text)
     print(PREFIX .. text)
 end
 
+-- Nil while the client has not told the realm, which it does not always do
+-- at login: a key without it would be a second entry for the same character.
 function ns.Layouts.CharacterKey()
     local name = UnitName and UnitName("player")
     if not name or name == "" or name == UNKNOWNOBJECT then return nil end
     local realm = GetRealmName and GetRealmName()
-    return (realm and realm ~= "") and (name .. "-" .. realm) or name
+    return (realm and realm ~= "") and (name .. "-" .. realm) or nil
 end
 
 -- Forever gives every character a surname: "Tziera Rootmender".
@@ -2182,7 +2193,24 @@ function ns.Layouts.Copy(t)
     return c
 end
 
+-- Versions before this one could save a character without its realm too.
+function ns.Layouts.DropOld()
+    local layouts = ZoneLevelGuideAccountDB and ZoneLevelGuideAccountDB.layouts
+    if not layouts then return end
+    local full = {}
+    for key, layout in pairs(layouts) do
+        if key:find("-", 1, true) and type(layout) == "table" then full[layout.name or key] = true end
+    end
+    local me = ns.Layouts.CharacterKey() and UnitName("player")
+    for key, layout in pairs(layouts) do
+        if not key:find("-", 1, true) and (key == me or (type(layout) == "table" and full[layout.name or key])) then
+            layouts[key] = nil
+        end
+    end
+end
+
 function ns.Layouts.Remember()
+    ns.Layouts.DropOld()
     local db = ZoneLevelGuideDB
     -- A position taken from someone else is theirs, not this character's.
     if not (db and db.point) or db.layoutFrom then return end
@@ -2195,6 +2223,10 @@ function ns.Layouts.Remember()
         expandedHeight = db.expandedHeight,
     }
 end
+
+ns.Layouts.events = CreateFrame("Frame")
+ns.Layouts.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.Layouts.events:SetScript("OnEvent", function() ns.Layouts.Remember() end)
 
 -- The other characters with a saved position, by name.
 function ns.Layouts.Others()
@@ -2826,9 +2858,14 @@ local function ShowQuestTooltip(row, q)
     if q.leadsTo then
         local target = AllQuests()[q.leadsTo] or {}
         local targetTitle = target.title or ("quest " .. q.leadsTo)
-        if BreadcrumbSpent(q, q.id) then
+        local spent = Chains.BreadcrumbSpent(q, q.id)
+        if spent == "taken" then
             GameTooltip:AddLine(("Not available: you already have %s, which it leads to."):format(targetTitle),
                 0.6, 0.6, 0.6, true)
+        elseif spent then
+            local other = AllQuests()[spent] or {}
+            GameTooltip:AddLine(("Not available: it leads to %s, closed since you did %s."):format(
+                targetTitle, other.title or ("quest " .. spent)), 0.6, 0.6, 0.6, true)
         else
             GameTooltip:AddLine(("Leads to %s: %s, %s -- which can be taken without this one"):format(
                 targetTitle, target.giver or "unknown giver", PlaceText(target)), 0.6, 0.8, 1, true)
@@ -3216,7 +3253,7 @@ local function DrawQuestRow(row, q, level, under)
     local status = QuestStatus(q.id)
     local closed = Chains.Instead(q, q.id)
         or (q.during and QuestStatus(q.during) ~= "active")
-        or BreadcrumbSpent(q, q.id)
+        or Chains.BreadcrumbSpent(q, q.id)
     -- A quest without a level (a book hand-in, whose danger depends on where
     -- the book is found) shows no bracket rather than a question mark.
     -- A legacy reward's quest level is the client's filler, not a danger, and
@@ -3272,7 +3309,8 @@ local function DrawQuestRow(row, q, level, under)
 end
 
 -- The zones the panel shows: in range (with the margin), and not the other
--- faction's own unless that filter is off. Nil while the finder is silent.
+-- faction's own unless that filter is off. One with a quest in your log is
+-- shown either way. Nil while the finder is silent.
 local function ShownZones(level)
     EnsureZoneScan()
     if not finderZones then return nil end
@@ -3288,16 +3326,33 @@ local function ShownZones(level)
         end
         return true
     end
+    local function HasActive(name, window)
+        for id in pairs(ZoneQuests(name)) do
+            if QuestStatus(id) == "active" then
+                for _, q in ipairs((QuestsIn(name, window, level))) do
+                    if QuestStatus(q.id) == "active" then return true end
+                end
+                return false
+            end
+        end
+        return false
+    end
     for _, zone in ipairs(finderZones) do
         local info = ZoneInfo(zone.name)
         local side = info and info.side
         local otherSide = side and mine and side ~= mine
+        local window = ZoneLevelGuideDB.hideHigh and { 0, level + QUEST_WINDOW + range } or nil
+        if otherSide and info.neutralTown then
+            for _, q in ipairs((QuestsIn(zone.name, window, level))) do
+                if q.side ~= side and QuestStatus(q.id) ~= "done" then otherSide = false break end
+            end
+        end
         local inRange = level >= zone.minLevel - range and level <= zone.maxLevel + range
         -- A PvP zone is a place to fight, not to level: shown once it has a quest.
         local empty = info and info.pvp and not next(ZoneQuests(zone.name))
-        local window = ZoneLevelGuideDB.hideHigh and { 0, level + QUEST_WINDOW + range } or nil
-        if inRange and not empty and not (otherSide and ZoneLevelGuideDB.hideOtherSide)
-            and not NothingLeft(zone.name, window) then
+        local listed = inRange and not empty and not (otherSide and ZoneLevelGuideDB.hideOtherSide)
+            and not NothingLeft(zone.name, window)
+        if listed or HasActive(zone.name, window) then
             table.insert(shown, { name = zone.name, minLevel = zone.minLevel, maxLevel = zone.maxLevel,
                 window = window })
         end

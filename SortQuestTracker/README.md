@@ -16,7 +16,8 @@ the tracker shows what there is to do here.
   objective is, re-sorted as you walk.
 - **Only what is here** (on by default, `/sqt track`): quests that belong
   where you are are watched, and the ones from other zones leave the tracker
-  until you get there. A quest you add yourself stays, wherever it is, and
+  until you get there. In a dungeon only its own quests are watched. A
+  quest you add yourself stays, wherever it is, and
   one you take off stays off.
 - **Watch all quests:** `/sqt all`, or the button on the settings page,
   watches every quest in your log and stops taking any off.
