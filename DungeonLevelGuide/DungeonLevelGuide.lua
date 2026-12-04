@@ -2667,7 +2667,11 @@ end
 function ns.RunTimes.Collect()
     local log = ForeverDungeonJournalCharacterDB and ForeverDungeonJournalCharacterDB.runLog
     local runs = type(log) == "table" and log.runs
-    local store, me = ns.RunTimes.Store(), ns.Layouts.CharacterKey()
+    -- The name alone: the realm is not always known at login, and the run's
+    -- start time already sets one character's runs apart from another's.
+    local me = UnitName and UnitName("player")
+    if me == "" or me == UNKNOWNOBJECT then me = nil end
+    local store = ns.RunTimes.Store()
     if type(runs) ~= "table" or not store or not me then return end
     local now = time()
     for _, run in ipairs(runs) do
@@ -2743,7 +2747,13 @@ end
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA" }) do
     pcall(ns.RunTimes.events.RegisterEvent, ns.RunTimes.events, event)
 end
-ns.RunTimes.events:SetScript("OnEvent", function() ns.RunTimes.Collect() end)
+ns.RunTimes.events:SetScript("OnEvent", function(_, event)
+    ns.RunTimes.Collect()
+    -- Once more a little later, in case the name was not there yet.
+    if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
+        C_Timer.After(5, ns.RunTimes.Collect)
+    end
+end)
 
 -- Lists the dungeon's related quests, colour-coded by status: green active,
 -- grey completed, yellow not picked up yet.
