@@ -6,7 +6,7 @@
 -- taking every watch off and putting them back in the wanted order.
 
 local PREFIX = "|cff00ff00SortQuestTracker|r: "
-local DEFAULTS = { enabled = true, trackHere = true, withController = false, sortBy = "level" }
+local DEFAULTS = { enabled = true, trackHere = true, keepFocus = true, withController = false, sortBy = "level" }
 local CONTINENT_MAP_TYPE, ZONE_MAP_TYPE, DUNGEON_MAP_TYPE = 2, 3, 4
 local THROTTLE = 0.5
 -- By distance: how often to look whether you have moved, how far counts as
@@ -357,6 +357,14 @@ end
 
 -- Puts the watches back so the tracker shows them in `list` order. A tracker
 -- that shows the newest watch on top gets them added last to first.
+function Watch.FocusedQuest()
+    if not (C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.SetSuperTrackedQuestID) then return nil end
+    if C_SuperTrack.IsSuperTrackingQuest and not C_SuperTrack.IsSuperTrackingQuest() then return nil end
+    local ok, questID = pcall(C_SuperTrack.GetSuperTrackedQuestID)
+    if not ok or (issecretvalue and issecretvalue(questID)) then return nil end
+    return type(questID) == "number" and questID > 0 and questID or nil
+end
+
 function Watch.IsWatched(questID, q)
     if Watch.Modern() then
         return C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(questID) ~= nil
@@ -483,6 +491,7 @@ local function Sort()
         if not log[questID] then db.kept[questID] = nil end
     end
     local refused, away = {}, {}
+    local focusedQuest = db.keepFocus and Watch.FocusedQuest()
     if db.trackHere and (place.zone or place.dungeon) then
         sorting = true
         for questID, q in pairs(log) do
@@ -494,7 +503,7 @@ local function Sort()
                 if here and not watched then
                     pcall(Watch.Add, questID, q)
                     if not Watch.IsWatched(questID, q) then table.insert(refused, questID) end
-                elseif watched and not here and not db.kept[questID] then
+                elseif watched and not here and questID ~= focusedQuest and not db.kept[questID] then
                     pcall(Watch.Remove, questID, q)
                 end
                 if not here then
@@ -613,6 +622,10 @@ local function Sort()
         db.newestFirst = not db.newestFirst
         after = Apply(afterList, true)
         if after ~= wanted then db.newestFirst = not db.newestFirst end
+    end
+    -- Reordering can clear the game's focus when it takes a watch off.
+    if focusedQuest and Watch.IsWatched(focusedQuest, log[focusedQuest]) and Watch.FocusedQuest() ~= focusedQuest then
+        pcall(C_SuperTrack.SetSuperTrackedQuestID, focusedQuest)
     end
     db.probe.wanted, db.probe.after = wanted, after
 end
@@ -740,17 +753,18 @@ local function BuildSettingsPage(page)
     allNote:SetJustifyH("LEFT")
     allNote:SetText("Puts every quest in the log back on the tracker and turns off the option above.")
 
-    Check("withController", "Controller", -186, "Also with the Controller UI")
+    Check("keepFocus", "KeepFocus", -186, "Keep the focused quest and its map arrow while sorting")
+    Check("withController", "Controller", -210, "Also with the Controller UI")
 
     local note = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", 40, -210)
+    note:SetPoint("TOPLEFT", 40, -234)
     note:SetWidth(520)
     note:SetJustifyH("LEFT")
     note:SetText("Off by default. The Controller UI's tracker redraws itself for every quest that is "
         .. "moved, so with it on the game can freeze for a moment each time the tracker is sorted.")
 
     local state = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    state:SetPoint("TOPLEFT", 16, -252)
+    state:SetPoint("TOPLEFT", 16, -276)
     state:SetWidth(540)
     state:SetJustifyH("LEFT")
     page.state = state
@@ -758,6 +772,7 @@ local function BuildSettingsPage(page)
     function page.refresh()
         page.enabled:SetChecked(db.enabled and true or false)
         page.trackHere:SetChecked(db.trackHere and true or false)
+        page.keepFocus:SetChecked(db.keepFocus and true or false)
         page.withController:SetChecked(db.withController and true or false)
         page.byLevel:SetChecked(db.sortBy ~= "distance")
         page.byDistance:SetChecked(db.sortBy == "distance")
