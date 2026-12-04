@@ -8,7 +8,8 @@ quests that start in each zone: where, from whom, and at what level.
 
 - **Zones for your level.** Zones and their ranges come from the Group
   Finder's zone category, so a new zone shows up even before the addon knows
-  about it. The colour shows where you are in the range: orange near the
+  about it, once a quest has been recorded there. Dungeons the Group Finder
+  files with the zones are left out; Dungeon Level Guide shows those. The colour shows where you are in the range: orange near the
   bottom, yellow in the middle, green near the top. `/zlg range <n>` also
   shows zones up to n levels outside their range. The other faction's zones
   are hidden.
@@ -100,6 +101,8 @@ quests that start in each zone: where, from whom, and at what level.
   each chain even with chain help on: a later step stays hidden until the one before it is handed in. If "Low-Level Quests" is unticked in the minimap's
   tracking menu, grey quests are hidden too, just like on the map, except
   the ones in your quest log.
+- **Hidden in a raid group**, if you tick it in the options (off by
+  default). The list comes back as it was when you leave the raid.
 - The −/+ beside the close button folds the panel up to its title bar, like
   Blizzard's quest tracker, and unfolds it to the height it had.
 - Seven looks: `warm` (default), `flat`, `blizzard` and `minimal`, plus

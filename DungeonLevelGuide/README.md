@@ -19,12 +19,21 @@ to the map and the Group Finder.
   it is picked up. Right-click removes the pin. The colour shows each
   quest's status: not picked up, in your log, ready to hand in (blue), or
   handed in (grey and dimmed). The other faction's quests
-  and quests you have already done can be hidden.
+  and quests you have already done can be hidden. A quest done outside the
+  instance, but against its elites, is listed last and tagged `(outside)`.
 - **The map opens only if you ask for it.** A click sets the pin and the
   arrow; open the map yourself with M. With `/dlg map` (or the checkbox in
   the options) a click opens the map too, but a map opened by an addon
   carries its taint in the pins it draws, and opening the map yourself in
   combat later can then give a "blocked from an action" error.
+- **Run times.** With DungeonJournal installed, the tooltip shows how long
+  your completed runs of the dungeon took: the average, and the fastest and slowest. The run is completed when
+  DungeonJournal says so: the last boss and all the bosses it needs are dead,
+  but not rares or summoned bosses. A run counts only if you were within the
+  dungeon's level span, which the addon notes when the run starts. Runs from
+  before that count if they gave at least 1,000 XP, since a run done far
+  above the dungeon's level gives little or none. Completed runs are saved
+  for the account, so every character adds to the same times.
 - **Learns new dungeon quests** that you pick up in play, either from the
   quest text naming a dungeon or from progress made inside a dungeon. With
   Zone Level Guide installed, learned quests also get their quest giver and
@@ -32,6 +41,8 @@ to the map and the Group Finder.
 - **Settings panel** (`/dlg gui`) with all filters in one place, and a count of
   what each filter is hiding right now. Also available under Esc → Options →
   AddOns.
+- **Hidden in a raid group**, if you tick it in the options (off by
+  default). The panel comes back as it was when you leave the raid.
 - The −/+ beside the close button folds the panel up to its title bar, like
   Blizzard's quest tracker, and unfolds it to the height it had.
 - Seven looks: `warm` (default), `flat`, `blizzard` and `minimal`, plus
@@ -58,7 +69,7 @@ to the map and the Group Finder.
 | `/dlg reset` | Put the panel back in its default position and size |
 | `/dlg position [name]` | Take the panel's position and size from another character on this account, by name or the start of one; without a name it lists them. The options page has the same as *Take position and size from*. Nothing is taken over unless you pick it. A character that took another's position is not offered to the others until you move or resize its panel yourself. |
 | `/dlg lfg` | Report what the client offers of the Group Finder API |
-| `/dlg levels` | Mob levels measured this session (elites only; non-elites, mostly the mobs' pets, are listed apart) |
+| `/dlg levels` | Mob levels measured this session (elites only; non-elites, mostly the mobs' pets, are listed apart, and so is a group of elites a few levels below the rest, such as the elite pets in Razorfen Kraul) |
 | `/dlg copy` | Reopen the last report in a box you can copy from |
 | `/dlg layout` | Show how the panel measured its text |
 

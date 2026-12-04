@@ -2,8 +2,9 @@
 -- tools/harvest-levels.lua. The script rewrites this file; edit it by hand
 -- only to remove a measurement that turned out to be wrong.
 --
--- [instance name as the client gives it] = { min, max, atLow, atHigh }, where
--- atLow/atHigh are your own level at the measurements.
+-- [instance name as the client gives it] = { min, max, atLow, atHigh, levels },
+-- where atLow/atHigh are your own level at the measurements and levels every
+-- level seen (the addon leaves out a low group of pets with them).
 local _, ns = ...
 
 ns.MEASURED_LEVELS = {
@@ -11,10 +12,12 @@ ns.MEASURED_LEVELS = {
     ["City of Dalaran"] = { min = 26, max = 33, atLow = 34, atHigh = 34 },
     ["Deadmines"] = { min = 16, max = 21, atLow = 22, atHigh = 23 },
     ["Excavation Site: Wetlands"] = { min = 26, max = 31, atLow = 32, atHigh = 32 },
+    ["Gnomeregan"] = { min = 25, max = 34, atLow = 35, atHigh = 35 },
     ["Ragefire Chasm"] = { min = 13, max = 16, atLow = 13, atHigh = 30 },
+    ["Razorfen Kraul"] = { min = 19, max = 33, atLow = 38, atHigh = 38, levels = { [19] = true, [20] = true, [21] = true, [24] = true, [25] = true, [26] = true, [27] = true, [28] = true, [29] = true, [30] = true, [31] = true, [32] = true, [33] = true } },
     ["Ruins of Lordaeron"] = { min = 15, max = 20, atLow = 21, atHigh = 33 },
     ["Shadowfang Keep"] = { min = 18, max = 25, atLow = 25, atHigh = 25 },
-    ["Stormwind Stockade"] = { min = 23, max = 29, atLow = 25, atHigh = 28 },
-    ["The Hall of Thanes"] = { min = 13, max = 16, atLow = 14, atHigh = 18 },
+    ["Stormwind Stockade"] = { min = 23, max = 29, atLow = 25, atHigh = 38, levels = { [23] = true, [24] = true, [25] = true, [26] = true, [27] = true, [28] = true, [29] = true } },
+    ["The Hall of Thanes"] = { min = 13, max = 16, atLow = 14, atHigh = 18, levels = { [13] = true, [14] = true, [15] = true, [16] = true } },
     ["Wailing Caverns"] = { min = 17, max = 22, atLow = 20, atHigh = 34 },
 }

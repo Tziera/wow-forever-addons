@@ -478,6 +478,7 @@ local DEFAULTS = {
     hideChainSteps = false,     -- hide a chain's later steps until the one before is done
     chainHelp = false,          -- show chain suggestions and let the player answer them
     openMap = false,            -- open the world map on a click (see OpenMapAt)
+    hideInRaid = false,         -- hide the zone list in a raid group
     style = DEFAULT_STYLE,      -- one of STYLE_ORDER
     bgAlpha = 0.75,             -- 0 see-through, 1 solid
     fontSize = 12,              -- 6-24; nil follows the client
@@ -845,7 +846,9 @@ end
 -- The finder lists dungeons and zones in separate categories, and says which
 -- is which only by name. A category counts as zones when any of its
 -- activities is a zone we know; everything in it is then taken, which is how
--- a zone added later still shows, with no side until it is added above.
+-- a zone added later still shows, with no side until it is added above,
+-- once a quest has been recorded there (ShownZones: the dungeons filed here
+-- have none).
 -- ------------------------------------------------------------
 
 local function LevelField(value)
@@ -1785,6 +1788,28 @@ frame:SetFrameStrata("MEDIUM")
 -- (300 written out: the main chunk may hold no more than 200 locals.)
 frame:SetFrameLevel(300)
 if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
+
+-- With hideInRaid on, the panel moves under a hidden holder while you are in
+-- a raid group, and back to UIParent when you leave it. Its own shown state
+-- is left alone. On ns rather than locals: the main chunk is near 200.
+ns.RaidHide = { holder = CreateFrame("Frame", nil, UIParent), events = CreateFrame("Frame") }
+ns.RaidHide.holder:Hide()
+
+function ns.RaidHide.Active()
+    return ZoneLevelGuideDB and ZoneLevelGuideDB.hideInRaid and IsInRaid and IsInRaid() and true or false
+end
+
+function ns.RaidHide.Apply()
+    local parent = ns.RaidHide.Active() and ns.RaidHide.holder or UIParent
+    if frame:GetParent() == parent then return end
+    frame:SetParent(parent)
+    frame:SetFrameStrata("MEDIUM")
+end
+
+ns.RaidHide.events:RegisterEvent("GROUP_ROSTER_UPDATE")
+ns.RaidHide.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.RaidHide.events:SetScript("OnEvent", function() ns.RaidHide.Apply() end)
+
 frame:HookScript("OnShow", function(self)
     if self:GetFrameLevel() < 300 then self:SetFrameLevel(300) end
 end)
@@ -3349,7 +3374,10 @@ local function ShownZones(level)
         end
         local inRange = level >= zone.minLevel - range and level <= zone.maxLevel + range
         -- A PvP zone is a place to fight, not to level: shown once it has a quest.
-        local empty = info and info.pvp and not next(ZoneQuests(zone.name))
+        -- So is one we do not know: the finder files some dungeons with the
+        -- zones, and a dungeon's quests are recorded where they are taken.
+        -- A new zone shows once a quest has been recorded there.
+        local empty = (not info or info.pvp) and not next(ZoneQuests(zone.name))
         local listed = inRange and not empty and not (otherSide and ZoneLevelGuideDB.hideOtherSide)
             and not NothingLeft(zone.name, window)
         if listed or HasActive(zone.name, window) then
@@ -3866,6 +3894,7 @@ local function BuildSettingsPage(page)
         box:SetScript("OnClick", function(self)
             ZoneLevelGuideDB[key] = self:GetChecked() and true or false
             if key == "shown" then ShowIf(frame, ZoneLevelGuideDB.shown) end
+            if key == "hideInRaid" then ns.RaidHide.Apply() end
             RefreshList()
         end)
         boxes[key] = box
@@ -3883,11 +3912,12 @@ local function BuildSettingsPage(page)
     Checkbox("hideChainSteps", "Hide chain steps until the quest before is done (always, without chain help)", -230)
     Checkbox("chainHelp", "Help find quest chains: show every quest, and mark ones that may follow another", -256)
     Checkbox("openMap", "Open the map when you click a zone or quest (can cause blocked-action errors)", -282)
+    Checkbox("hideInRaid", "Hide the zone list in a raid group", -308)
 
     local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, -320)
+    styleLabel:SetPoint("TOPLEFT", 14, -346)
     styleLabel:SetText("Style")
-    page.styleDropdown = StyleDropdown(page, 58, -315, function(name)
+    page.styleDropdown = StyleDropdown(page, 58, -341, function(name)
         SetStyle(name)
         page.refresh()
     end)
@@ -3908,9 +3938,9 @@ local function BuildSettingsPage(page)
         plus:SetScript("OnClick", function() set(get() + step); page.refresh() end)
     end
 
-    Stepper("rangeLabel", -350, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
-    Stepper("fontLabel", -374, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", -398, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
+    Stepper("rangeLabel", -376, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
+    Stepper("fontLabel", -400, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", -424, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
 
     local positionLabel = ns.Layouts.Controls(page, page.alphaLabel)

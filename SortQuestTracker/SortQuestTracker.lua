@@ -14,6 +14,9 @@ local THROTTLE = 0.5
 -- the same, so two quests side by side do not trade places at every step.
 local WALK_CHECK, WALK_MOVED = 3, 0.01
 local SAME_YARDS, SAME_SHARE = 25, 0.02
+-- How far past the border a quest under this zone's header may be marked
+-- and still be here, looked for in that many rings around the spot.
+local BORDER_YARDS, BORDER_STEPS = 800, 4
 
 local db
 local sorting, pending, queued = false, false, false
@@ -228,10 +231,31 @@ local function WorldPos(mapID, x, y)
     return continent, wx, wy
 end
 
--- Whether a spot the map puts in another zone still lies on this zone's map.
--- Zone maps overlap at their edges: The Swarm Grows (1147) is marked in the
--- north of Tanaris, which is the south-east corner of Thousand Needles.
-local function OnZoneMap(zoneMapID, maps)
+-- The zone a spot in world yards lies in, asked of the continent's map. Nil
+-- when the client cannot tell.
+local function ZoneAt(continent, place, wx, wy)
+    local continentMap = place.continent and place.continent.mapID
+    if not (continentMap and C_Map.GetMapPosFromWorldPos and C_Map.GetMapInfoAtPosition) then return nil end
+    local ok, _, pos = pcall(C_Map.GetMapPosFromWorldPos, continent, CreateVector2D(wx, wy), continentMap)
+    if not (ok and pos and pos.GetXY) then return nil end
+    local x, y = pos:GetXY()
+    if not (x and y) then return nil end
+    local okAt, info = pcall(C_Map.GetMapInfoAtPosition, continentMap, x, y)
+    for _ = 1, 4 do
+        if not (okAt and info) or info.mapType <= ZONE_MAP_TYPE then break end
+        info = MapInfo(info.parentMapID)
+    end
+    return okAt and info and info.mapType == ZONE_MAP_TYPE and info.mapID or false
+end
+
+-- Whether a spot the map puts in another zone is just over this zone's
+-- border. The Swarm Grows (1147) is marked in the north of Tanaris, a few
+-- hundred yards from Thousand Needles. A zone's map is a rectangle that
+-- reaches well past the zone, though: Highperch Venom (1135) is marked in
+-- the west of Thousand Needles, inside Dustwallow Marsh's map but far from
+-- the marsh. So the zone itself is looked for around the spot, and the
+-- rectangle is only the answer when the client cannot tell.
+local function OnZoneMap(zoneMapID, maps, place)
     local c0, x0, y0 = WorldPos(zoneMapID, 0, 0)
     local c1, x1, y1 = WorldPos(zoneMapID, 1, 1)
     if not (c0 and c0 == c1 and x1 ~= x0 and y1 ~= y0) then return false end
@@ -239,7 +263,18 @@ local function OnZoneMap(zoneMapID, maps)
         local continent, wx, wy = WorldPos(quest.from or mapID, quest.x, quest.y)
         if continent == c0 then
             local zx, zy = (wx - x0) / (x1 - x0), (wy - y0) / (y1 - y0)
-            if zx >= 0 and zx <= 1 and zy >= 0 and zy <= 1 then return true end
+            if zx >= 0 and zx <= 1 and zy >= 0 and zy <= 1 then
+                if ZoneAt(continent, place, wx, wy) == nil then return true end
+                for step = 1, BORDER_STEPS do
+                    local r = step * BORDER_YARDS / BORDER_STEPS
+                    for dir = 0, 7 do
+                        local a = dir * math.pi / 4
+                        if ZoneAt(continent, place, wx + r * math.cos(a), wy + r * math.sin(a)) == zoneMapID then
+                            return true
+                        end
+                    end
+                end
+            end
         end
     end
     return false
@@ -379,12 +414,16 @@ end
 -- for elsewhere. A quest under the dungeon's header is the dungeon's: its
 -- map marker is only the entrance. Otherwise where the map shows something
 -- to do decides, and a quest it shows nothing for counts as being where it
--- was picked up, which is the header it is under.
-local function TakenIn(questID)
+-- was picked up, which is the header it is under. A dungeon quest not yet
+-- done is not where it was taken: it is done in the dungeon.
+local function TakenIn(questID, complete)
     for _, saved in ipairs({ ZoneLevelGuideDB, ZoneLevelGuideAccountDB }) do
         local quests = type(saved) == "table" and type(saved.quests) == "table" and saved.quests
         local quest = quests and quests[questID]
-        if type(quest) == "table" and type(quest.zone) == "string" then return quest.zone end
+        if type(quest) == "table" and type(quest.zone) == "string" then
+            if quest.dungeon == true and not complete then return nil end
+            return quest.zone
+        end
     end
     return nil
 end
@@ -398,14 +437,14 @@ local function Rank(questID, q, place, objectiveZones)
         if dungeon and dungeon.mapID and maps[dungeon.mapID] then return 0 end
         if zone and maps[zone.mapID] then return zoneRank end
         -- One under this zone's header, marked just over the border.
-        if zone and not q.complete and SameName(q.header, zone.name) and OnZoneMap(zone.mapID, maps) then
+        if zone and not q.complete and SameName(q.header, zone.name) and OnZoneMap(zone.mapID, maps, place) then
             return zoneRank
         end
         return 2
     end
     if zone and SameName(q.header, zone.name) then return zoneRank end
     -- A header that is not a place ("Cooking"): where ZoneLevelGuide saw it taken.
-    if zone and SameName(TakenIn(questID), zone.name) then return zoneRank end
+    if zone and SameName(TakenIn(questID, q.complete), zone.name) then return zoneRank end
     return 2
 end
 

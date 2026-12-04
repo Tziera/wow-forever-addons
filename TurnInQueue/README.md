@@ -46,6 +46,8 @@ character. Remove the old `PendingQuestXP` folder from `Interface/AddOns`.
 - Seven looks: `warm` (default), `flat`, `blizzard` and `minimal`, plus
   `elvui`, `details` and `pfui` to match those addons.
 - A settings page under Esc → Options → AddOns.
+- **Hidden in a raid group**, if you tick it in the options (off by
+  default), the compact XP text too. Both come back when you leave the raid.
 - Snaps to Dungeon Level Guide and Zone Level Guide: drop one panel within a
   few pixels of another's edge and they move together.
 

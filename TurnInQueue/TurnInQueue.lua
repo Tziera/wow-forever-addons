@@ -425,6 +425,7 @@ local DEFAULTS = {
     bgAlpha = 0.75,     -- 0 see-through, 1 solid
     fontSize = 12,      -- 6-24, the size DungeonLevelGuide shows; nil follows the client
     compact = false,    -- the XP line moves onto Blizzard's XP bar
+    hideInRaid = false, -- hide the panel, and the compact text, in a raid group
 }
 
 local function EnsureDB()
@@ -730,6 +731,29 @@ frame:SetFrameStrata("MEDIUM")
 -- (300 written out: the main chunk may hold no more than 200 locals.)
 frame:SetFrameLevel(300)
 if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
+
+-- With hideInRaid on, the panel moves under a hidden holder while you are in
+-- a raid group, and back to UIParent when you leave it. Its own shown state
+-- is left alone. On ns rather than locals: the main chunk is near 200.
+ns.RaidHide = { holder = CreateFrame("Frame", nil, UIParent), events = CreateFrame("Frame") }
+ns.RaidHide.holder:Hide()
+
+function ns.RaidHide.Active()
+    return TurnInQueueDB and TurnInQueueDB.hideInRaid and IsInRaid and IsInRaid() and true or false
+end
+
+function ns.RaidHide.Apply()
+    local parent = ns.RaidHide.Active() and ns.RaidHide.holder or UIParent
+    if frame:GetParent() == parent then return end
+    frame:SetParent(parent)
+    frame:SetFrameStrata("MEDIUM")
+    if ns.Refresh then ns.Refresh() end
+end
+
+ns.RaidHide.events:RegisterEvent("GROUP_ROSTER_UPDATE")
+ns.RaidHide.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.RaidHide.events:SetScript("OnEvent", function() ns.RaidHide.Apply() end)
+
 frame:HookScript("OnShow", function(self)
     if self:GetFrameLevel() < 300 then self:SetFrameLevel(300) end
 end)
@@ -1658,6 +1682,10 @@ end
 
 -- false when there is no XP bar to draw on.
 function Compact.Draw(xp, rested, sum, xpMax, waiting, laterSum)
+    if ns.RaidHide.Active() then
+        overlay:Hide()
+        return true
+    end
     local bar = Compact.BlizzardBar()
     if not bar then
         overlay:Hide()
@@ -1923,6 +1951,7 @@ local function BuildSettingsPage(page)
             if key == "shown" then
                 if TurnInQueueDB.shown then frame:Show() else frame:Hide() end
             end
+            if key == "hideInRaid" then ns.RaidHide.Apply() end
             Refresh()
         end)
         boxes[key] = box
@@ -1936,6 +1965,7 @@ local function BuildSettingsPage(page)
     Checkbox("showLater", "Show parked quests, dimmed, at the bottom", -126)
     Checkbox("openMap", "Open the quest log on a click (can cause blocked-action errors)", -152)
     Checkbox("compact", "Compact: XP and pending XP on Blizzard's XP bar", -178)
+    Checkbox("hideInRaid", "Hide the turn-in queue in a raid group", -204)
 
     local function Stepper(key, y, step, get, set)
         local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1956,21 +1986,21 @@ local function BuildSettingsPage(page)
     end
 
     local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, -216)
+    styleLabel:SetPoint("TOPLEFT", 14, -242)
     styleLabel:SetText("Style")
-    page.styleDropdown = StyleDropdown(page, 58, -211, function(name)
+    page.styleDropdown = StyleDropdown(page, 58, -237, function(name)
         SetStyle(name)
         page.refresh()
     end)
 
-    Stepper("fontLabel", -246, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", -270, 5,
+    Stepper("fontLabel", -272, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", -296, 5,
         function() return (TurnInQueueDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
 
     local clear = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     clear:SetSize(180, 22)
-    clear:SetPoint("TOPLEFT", 14, -302)
+    clear:SetPoint("TOPLEFT", 14, -328)
     clear:SetText("Put parked quests back")
     clear:SetScript("OnClick", function()
         for questID in pairs(TurnInQueueDB.later) do TurnInQueueDB.later[questID] = nil end

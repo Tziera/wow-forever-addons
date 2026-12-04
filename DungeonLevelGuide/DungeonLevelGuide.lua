@@ -495,6 +495,10 @@ local DUNGEONS = {
 -- know", this one says "there is nothing out there to walk to". Only set by
 -- hand, for quests someone has actually looked up.
 --
+-- outside = true means the quest belongs to the dungeon but is done outside
+-- the instance, against elites. It is listed last, tagged (outside). A step
+-- that only leads there, with nothing dungeon-like to it, goes in OUTSIDE.
+--
 -- fromObject = true means you pick it up off a thing -- a scroll, a chest, a
 -- plaque -- rather than from someone. Worth its own field because it changes
 -- what you are looking for in the room: no NPC will ever light up.
@@ -621,7 +625,11 @@ local DUNGEON_QUESTS = {
     },
     ["Gnomeregan"] = {
         { id = 2929, name = "The Grand Betrayal", faction = "A", giver = "High Tinker Mekkatorque", where = "Ironforge", x = 69, y = 49, mapID = 1455 },
-        { id = 2962, name = "The Only Cure is More Green Glow", faction = "A", giver = "Ozzie Togglevolt", where = "Dun Morogh", x = 46, y = 49, mapID = 1426, chain = "Gnogaine", chainID = 2926, chainGiver = "Ozzie Togglevolt", chainWhere = "Dun Morogh", chainX = 46, chainY = 49, chainMapID = 1426, chainAlso = { { id = 2927, name = "The Day After" } }, note = "Gnogaine is done outside the instance. The Day After, from Gnoarn in Ironforge, sends you to Ozzie." },
+        { id = 4601, name = "The Sparklematic 5200!", faction = "A", inside = true, fromObject = true, note = "Picked up at the Sparklematic 5200, a machine inside Gnomeregan." },
+        { id = 2904, name = "A Fine Mess", giver = "Kernobee", inside = true, note = "An escort that Kernobee gives inside Gnomeregan." },
+        { id = 2922, name = "Save Techbot's Brain!", faction = "A", giver = "Tinkmaster Overspark", where = "Ironforge", x = 70, y = 50, mapID = 1455, outside = true },
+        { id = 2926, name = "Gnogaine", faction = "A", giver = "Ozzie Togglevolt", where = "Dun Morogh", x = 46, y = 49, mapID = 1426, outside = true, note = "Leads to The Only Cure is More Green Glow." },
+        { id = 2962, name = "The Only Cure is More Green Glow", faction = "A", giver = "Ozzie Togglevolt", where = "Dun Morogh", x = 46, y = 49, mapID = 1426, chain = "Gnogaine", chainID = 2926, chainGiver = "Ozzie Togglevolt", chainWhere = "Dun Morogh", chainX = 46, chainY = 49, chainMapID = 1426, chainAlso = { { id = 2927, name = "The Day After" } }, note = "The Day After, from Gnoarn in Ironforge, sends you to Ozzie." },
     },
     ["Hall of Thanes"] = {
         { id = 96393, name = "Old Ironforge Incursion", faction = "A", giver = "Earthseer Farsen", where = "Dun Morogh", x = 65, y = 58, mapID = 1426, note = "Needs Underground Map, from the Dark Iron Map that Dark Iron Spies drop." },
@@ -666,6 +674,7 @@ local DUNGEON_QUESTS = {
     ["Razorfen Kraul"] = {
         { id = 1144, name = "Willix the Importer", giver = "Willix the Importer" },
         { id = 1221, name = "Blueleaf Tubers", giver = "Mebok Mizzyrix", where = "The Barrens", x = 62, y = 38, mapID = 1413 },
+        { id = 1101, name = "The Crone of the Kraul", faction = "A", giver = "Falfindel Waywarder", where = "Feralas", x = 90, y = 47, mapID = 1444, chain = "Lonebrow's Journal", chainID = 1100, chainGiver = "Henrig Lonebrow's Journal", chainWhere = "Thousand Needles", chainX = 31, chainY = 28, chainMapID = 1441, note = "Lonebrow's Journal starts from a journal lying on the ground in Thousand Needles, handed in to Falfindel Waywarder in Feralas." },
     },
     ["Ruins of Lordaeron"] = {
         { id = 92401, name = "A Frightened Request", faction = "H", giver = "Tabitha Heartweaver", where = "Silverpine Forest", x = 45, y = 43, mapID = 1421 },
@@ -770,7 +779,7 @@ local DUNGEON_QUESTS = {
     },
     ["Wailing Caverns"] = {
         { id = 1486, name = "Deviate Hides", giver = "Nalpak", where = "The Barrens", x = 46, y = 36, mapID = 1413 },
-        { id = 959, name = "Trouble at the Docks", giver = "Crane Operator Bigglefuzz", where = "The Barrens", x = 63, y = 38, mapID = 1413 },
+        { id = 959, name = "Trouble at the Docks", outside = true, giver = "Crane Operator Bigglefuzz", where = "The Barrens", x = 63, y = 38, mapID = 1413 },
         { id = 962, name = "Serpentbloom", faction = "H", giver = "Apothecary Zamah", where = "Thunder Bluff", x = 23, y = 21, mapID = 1456 },
         { id = 1491, name = "Smart Drinks", giver = "Mebok Mizzyrix", where = "The Barrens", x = 62, y = 38, mapID = 1413, chain = "Raptor Horns", chainID = 865, chainGiver = "Mebok Mizzyrix", chainWhere = "The Barrens", chainX = 62, chainY = 38, chainMapID = 1413 },
         { id = 1487, name = "Deviate Eradication", giver = "Ebru", where = "The Barrens", x = 46, y = 36, mapID = 1413 },
@@ -832,10 +841,47 @@ local DEFAULTS = {
     openMap = false,                        -- open the world map on a click (see OpenMapAt)
     style = DEFAULT_STYLE,                  -- one of STYLE_ORDER
     bgAlpha = 0.75,                         -- 0 see-through, 1 solid
+    hideInRaid = false,                     -- hide the panel in a raid group
     -- fontSize is deliberately absent: nil means "whatever the client's own
     -- font object uses", which is read off it rather than assumed. Put a
     -- number here (6-24) to override it.
 }
+
+-- Some dungeons give their mobs elite pets (Razorfen Kraul, 2026-11-30),
+-- a few levels below the trash they follow. Each measurement keeps the set
+-- of levels seen, and a group at the bottom set apart by a gap of PET_GAP
+-- levels or more is left out -- but only when it is the smaller part, so a
+-- boss a few levels above the trash never takes the trash with it.
+local MobSpan = { PET_GAP = 3 }
+
+function MobSpan.levelsOf(seen, into)
+    into = into or {}
+    if type(seen.levels) == "table" then
+        for level in pairs(seen.levels) do into[level] = true end
+    else
+        into[seen.min], into[seen.max] = true, true
+    end
+    return into
+end
+
+-- min, max and the levels left out at the bottom (low, high), if any.
+function MobSpan.trimmed(levels)
+    local sorted = {}
+    for level in pairs(levels) do
+        if type(level) == "number" then table.insert(sorted, level) end
+    end
+    if #sorted == 0 then return nil end
+    table.sort(sorted)
+    for i = 1, #sorted - 1 do
+        if sorted[i + 1] - sorted[i] >= MobSpan.PET_GAP then
+            if i < #sorted - i then
+                return sorted[i + 1], sorted[#sorted], sorted[1], sorted[i]
+            end
+            break
+        end
+    end
+    return sorted[1], sorted[#sorted]
+end
 
 -- Field by field rather than one table literal, because a saved database from
 -- an earlier version is missing whatever was added since -- the old
@@ -860,6 +906,9 @@ local function EnsureDB()
                 have.min = math.min(have.min, seen.min)
                 have.max = math.max(have.max, seen.max)
                 have.at = have.at or seen.at
+                if have.levels or seen.levels then
+                    have.levels = MobSpan.levelsOf(seen, MobSpan.levelsOf(have))
+                end
             end
         end
 
@@ -1021,7 +1070,8 @@ local COMPLETED_ALPHA = 0.45
 -- ------------------------------------------------------------
 
 -- Tagged as dungeon quests by the game but done outside, as steps on the way
--- to one. Never filed under a dungeon; the chain of the quest they lead to
+-- to one, with no elites to them (those are listed with outside = true).
+-- Never filed under a dungeon; the chain of the quest they lead to
 -- names them. Breadcrumbs are here too: ZoneLevelGuide points them on.
 local OUTSIDE = {
     [1489] = true, -- Hamuul Runetotem, before Leaders of the Fang
@@ -1030,7 +1080,6 @@ local OUTSIDE = {
     [2925] = true, -- Klockmort's Essentials, breadcrumb to Essential Artificials
     [2927] = true, -- The Day After, breadcrumb to Gnogaine
     [2931] = true, -- Castpipe's Task, breadcrumb to Data Rescue
-    [2926] = true, -- Gnogaine, before The Only Cure is More Green Glow
 }
 
 local HAND_WRITTEN = {}
@@ -1158,7 +1207,11 @@ local function QuestsFor(d)
             table.insert(out, q)
         end
     end
-    return out, byFaction, byDone
+    -- What is done outside the instance comes after what is done in it.
+    local inside, outside = {}, {}
+    for _, q in ipairs(out) do table.insert(q.outside and outside or inside, q) end
+    for _, q in ipairs(outside) do table.insert(inside, q) end
+    return inside, byFaction, byDone
 end
 
 -- ------------------------------------------------------------
@@ -1178,6 +1231,28 @@ frame:SetFrameStrata("MEDIUM")
 -- (300 written out: the main chunk may hold no more than 200 locals.)
 frame:SetFrameLevel(300)
 if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
+
+-- With hideInRaid on, the panel moves under a hidden holder while you are in
+-- a raid group, and back to UIParent when you leave it. Its own shown state
+-- is left alone. On ns rather than locals: the main chunk is near 200.
+ns.RaidHide = { holder = CreateFrame("Frame", nil, UIParent), events = CreateFrame("Frame") }
+ns.RaidHide.holder:Hide()
+
+function ns.RaidHide.Active()
+    return DungeonLevelGuideDB and DungeonLevelGuideDB.hideInRaid and IsInRaid and IsInRaid() and true or false
+end
+
+function ns.RaidHide.Apply()
+    local parent = ns.RaidHide.Active() and ns.RaidHide.holder or UIParent
+    if frame:GetParent() == parent then return end
+    frame:SetParent(parent)
+    frame:SetFrameStrata("MEDIUM")
+end
+
+ns.RaidHide.events:RegisterEvent("GROUP_ROSTER_UPDATE")
+ns.RaidHide.events:RegisterEvent("PLAYER_ENTERING_WORLD")
+ns.RaidHide.events:SetScript("OnEvent", function() ns.RaidHide.Apply() end)
+
 frame:HookScript("OnShow", function(self)
     if self:GetFrameLevel() < 300 then self:SetFrameLevel(300) end
 end)
@@ -2021,20 +2096,17 @@ local function DungeonForInstance(instanceName)
     return found
 end
 
-local function Widen(span, seen)
-    if not span then return { min = seen.min, max = seen.max } end
-    span.min, span.max = math.min(span.min, seen.min), math.max(span.max, seen.max)
-    return span
-end
-
+-- { min, max, petMin, petMax } over every measurement of the dungeon.
 local function MeasuredLevels(d)
-    local span
+    local levels
     for _, source in ipairs({ ns.MEASURED_LEVELS or {}, DungeonLevelGuideDB.mobLevels or {} }) do
         for instanceName, seen in pairs(source) do
-            if DungeonForInstance(instanceName) == d then span = Widen(span, seen) end
+            if DungeonForInstance(instanceName) == d then levels = MobSpan.levelsOf(seen, levels) end
         end
     end
-    return span
+    if not levels then return nil end
+    local min, max, petMin, petMax = MobSpan.trimmed(levels)
+    return { min = min, max = max, petMin = petMin, petMax = petMax }
 end
 
 -- bottom, top, and whether they were measured here.
@@ -2157,14 +2229,18 @@ local function NoteMisses(instanceName, unread)
     end
 end
 
+-- min and max are every level seen; `levels` holds each of them, so pets
+-- at the bottom can be told apart (see TrimmedSpan).
 local function Widened(store, instanceName, level)
     local seen = store[instanceName]
     local playerLevel = UnitLevel("player")
     if not seen then
-        store[instanceName] = { min = level, max = level, at = playerLevel }
+        store[instanceName] = { min = level, max = level, at = playerLevel, levels = { [level] = true } }
         return true
     end
-    if level >= seen.min and level <= seen.max then return false end
+    seen.levels = seen.levels or { [seen.min] = true, [seen.max] = true }
+    if seen.levels[level] then return false end
+    seen.levels[level] = true
     seen.min = math.min(seen.min, level)
     seen.max = math.max(seen.max, level)
     seen.at = playerLevel
@@ -2264,6 +2340,17 @@ local function LearnedReport()
     return lines
 end
 
+-- "22-28", or "24-28 (19-20 left out, likely pets)".
+function MobSpan.report(seen)
+    local min, max, petMin, petMax = MobSpan.trimmed(MobSpan.levelsOf(seen))
+    local text = ("%d-%d"):format(min, max)
+    if petMin then
+        text = text .. (" (%s left out, likely pets)"):format(
+            petMin == petMax and tostring(petMin) or ("%d-%d"):format(petMin, petMax))
+    end
+    return text
+end
+
 local function MobLevelReport()
     local lines = { "mob levels seen this session (lowest-highest, and your level then):" }
     local names = {}
@@ -2271,7 +2358,7 @@ local function MobLevelReport()
     table.sort(names)
     for _, name in ipairs(names) do
         local seen = DungeonLevelGuideDB.mobLevels[name]
-        table.insert(lines, ("  %s: %d-%d, at %s%s"):format(name, seen.min, seen.max,
+        table.insert(lines, ("  %s: %s, at %s%s"):format(name, MobSpan.report(seen),
             tostring(seen.at), DungeonForInstance(name) and "" or " -- matches no dungeon in the list"))
     end
     if #names == 0 then
@@ -2299,7 +2386,7 @@ local function MobLevelReport()
     table.insert(lines, ("harvested from earlier sessions: %d"):format(#harvested))
     for _, name in ipairs(harvested) do
         local seen = ns.MEASURED_LEVELS[name]
-        table.insert(lines, ("  %s: %d-%d, at %s-%s"):format(name, seen.min, seen.max,
+        table.insert(lines, ("  %s: %s, at %s-%s"):format(name, MobSpan.report(seen),
             tostring(seen.atLow), tostring(seen.atHigh)))
     end
     return lines
@@ -2531,6 +2618,133 @@ local function PickupLocation(q)
     return q.mapID, q.x, q.y, q.giver or q.name
 end
 
+-- ------------------------------------------------------------
+-- Run times, from DungeonJournal's run log
+-- ------------------------------------------------------------
+
+-- DungeonJournal (ForeverDungeonJournal) logs each run per character. Its
+-- run is "completed" once the last boss and every boss it needs are dead --
+-- rares, summoned and quest-spawned bosses do not count -- so that is the
+-- boss rule here too. Completed runs are copied to the account, so every
+-- character adds to the same times.
+--
+-- A run counts only if you were in the dungeon's level span. The journal
+-- does not keep your level, so it is noted here when a run starts. Runs from
+-- before that are judged by their XP instead.
+ns.RunTimes = { MIN_XP = 1000, START_WINDOW = 2 * 3600, events = CreateFrame("Frame") }
+
+function ns.RunTimes.Store()
+    if not DungeonLevelGuideAccountDB then return nil end
+    DungeonLevelGuideAccountDB.runs = DungeonLevelGuideAccountDB.runs or {}
+    return DungeonLevelGuideAccountDB.runs
+end
+
+-- The panel's dungeon for a run: the journal's dungeon name first, since it
+-- tells the Scarlet Monastery wings apart, then the client's instance name.
+function ns.RunTimes.DungeonOf(run)
+    return DungeonForInstance(run.dungeon) or DungeonForInstance(run.instanceName)
+end
+
+-- Same as the journal's own time: first trash (or first kill) to the kill
+-- that completed the run.
+function ns.RunTimes.Seconds(run)
+    local start = run.startedAt or run.firstTrash or run.firstKill
+    local stop = run.finalKill or run.lastBoss
+    if type(start) ~= "number" or type(stop) ~= "number" then return nil end
+    if stop < start then start = run.firstKill or start end
+    if stop <= start then return nil end
+    return stop - start
+end
+
+function ns.RunTimes.XP(run)
+    local xp = 0
+    for _, k in ipairs(run.kills or {}) do
+        if type(k.x) == "number" then xp = xp + k.x end
+    end
+    return xp + (tonumber(run.otherXP) or 0)
+end
+
+function ns.RunTimes.Collect()
+    local log = ForeverDungeonJournalCharacterDB and ForeverDungeonJournalCharacterDB.runLog
+    local runs = type(log) == "table" and log.runs
+    local store, me = ns.RunTimes.Store(), ns.Layouts.CharacterKey()
+    if type(runs) ~= "table" or not store or not me then return end
+    local now = time()
+    for _, run in ipairs(runs) do
+        local d = type(run) == "table" and not run.test and type(run.created) == "number" and ns.RunTimes.DungeonOf(run)
+        if d then
+            local key = me .. "#" .. run.created
+            local entry = store[key]
+            -- Still going and just begun: your level now is your level at the start.
+            if not entry and not run.closed and not run.completed and now - run.created < ns.RunTimes.START_WINDOW then
+                local level = UnitLevel("player")
+                entry = { dungeon = d.name, level = type(level) == "number" and level > 0 and level or nil }
+                store[key] = entry
+            end
+            if run.completed and (not entry or not entry.seconds) then
+                entry = entry or {}
+                entry.dungeon, entry.seconds, entry.xp = d.name, ns.RunTimes.Seconds(run), ns.RunTimes.XP(run)
+                store[key] = entry
+            end
+        end
+    end
+    -- A started run that never completed leaves only its level behind.
+    for key, entry in pairs(store) do
+        local created = tonumber(key:match("#(%d+)$"))
+        if not entry.seconds and (not created or now - created > 86400) then store[key] = nil end
+    end
+end
+
+-- Whether a stored run's time says anything about the dungeon at its level.
+function ns.RunTimes.Counts(d, entry)
+    if not entry.seconds then return false end
+    if entry.level then
+        local low, high = LevelSpan(d)
+        return entry.level >= low and entry.level <= high
+    end
+    return (entry.xp or 0) >= ns.RunTimes.MIN_XP
+end
+
+-- { count, average, fastest, slowest } for the dungeon's runs that count,
+-- or nil when there are none.
+function ns.RunTimes.For(d)
+    local store = ns.RunTimes.Store()
+    if not store then return nil end
+    local count, total, fastest, slowest = 0, 0, nil, nil
+    for _, entry in pairs(store) do
+        if entry.dungeon == d.name and ns.RunTimes.Counts(d, entry) then
+            count, total = count + 1, total + entry.seconds
+            fastest = math.min(fastest or entry.seconds, entry.seconds)
+            slowest = math.max(slowest or entry.seconds, entry.seconds)
+        end
+    end
+    if count == 0 then return nil end
+    return { count = count, average = total / count, fastest = fastest, slowest = slowest }
+end
+
+function ns.RunTimes.Minutes(seconds)
+    return ("%d min"):format(math.floor(seconds / 60 + 0.5))
+end
+
+function ns.RunTimes.AddLines(d)
+    local t = ns.RunTimes.For(d)
+    if not t then return end
+    local M = ns.RunTimes.Minutes
+    if t.count == 1 then
+        GameTooltip:AddLine(("Run time: %s (1 run)"):format(M(t.average)), 0.8, 0.8, 0.8)
+    else
+        GameTooltip:AddLine(("Run time: ~%s (%d runs, %d-%s)"):format(
+            M(t.average), t.count, math.floor(t.fastest / 60 + 0.5), M(t.slowest)), 0.8, 0.8, 0.8)
+    end
+end
+
+-- The journal makes a run at the first kill, so the end of that first fight
+-- is the earliest a new run can be seen.
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA" }) do
+    pcall(ns.RunTimes.events.RegisterEvent, ns.RunTimes.events, event)
+end
+ns.RunTimes.events:SetScript("OnEvent", function() ns.RunTimes.Collect() end)
+
 -- Lists the dungeon's related quests, colour-coded by status: green active,
 -- grey completed, yellow not picked up yet.
 function ShowDungeonTooltip(row, d)
@@ -2563,6 +2777,7 @@ function ShowDungeonTooltip(row, d)
             GameTooltip:AddLine("Not in the Group Finder's list right now", 0.6, 0.6, 0.6)
         end
     end
+    ns.RunTimes.AddLines(d)
 
     local quests, hiddenFaction, hiddenDone = QuestsFor(d)
 
@@ -2631,6 +2846,9 @@ function ShowQuestTooltip(row, q)
 
     if q.faction then
         GameTooltip:AddLine(q.faction == "A" and "Alliance only" or "Horde only", 0.7, 0.7, 0.7)
+    end
+    if q.outside then
+        GameTooltip:AddLine("Done outside the dungeon.", 0.71, 0.55, 1)
     end
 
     local where = QuestPickupHint(q)
@@ -2823,7 +3041,8 @@ local function DrawQuestRow(row, q)
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", left, 0)
     row.text:SetWidth(math.max(1, (row:GetWidth() or 220) - left - 4))
-    row.text:SetText((FACTION_TAG[q.faction] or "") .. q.name)
+    row.text:SetText((FACTION_TAG[q.faction] or "") .. q.name
+        .. (q.outside and " |cffb48cff(outside)|r" or ""))
     row.text:SetTextColor(r, g, b)
     -- Rows come from a pool, so the alpha has to be set both ways every time.
     row:SetAlpha(status == "completed" and COMPLETED_ALPHA or 1)
@@ -2989,6 +3208,7 @@ local function RefreshPanel(panel)
     panel.done:SetChecked(DungeonLevelGuideDB.hideCompleted)
     panel.lfgOnly:SetChecked(DungeonLevelGuideDB.lfgOnly)
     panel.openMap:SetChecked(DungeonLevelGuideDB.openMap)
+    panel.raid:SetChecked(DungeonLevelGuideDB.hideInRaid)
     -- The Controller UI keeps the map closed whatever the box says.
     -- Hidden rather than disabled: the Controller UI's cursor still lands on a
     -- disabled button, and clicking it froze the game.
@@ -3086,6 +3306,12 @@ local function BuildControls(panel, prefix, top)
     panel.openMap, panel.openMapLabel = Checkbox(panel, prefix .. "OpenMapCheck", "Open the map on a click (can cause blocked-action errors)",
         top - 78, function(on) DungeonLevelGuideDB.openMap = on end)
 
+    panel.raid = Checkbox(panel, prefix .. "RaidCheck", "Hide the panel in a raid group", top - 104,
+        function(on)
+            DungeonLevelGuideDB.hideInRaid = on
+            ns.RaidHide.Apply()
+        end)
+
     -- Three identical rows: a label on the left, - and + on the right. The
     -- labels are deliberately NOT tracked for font size -- the options panel
     -- has a fixed height, so it must not grow with the setting it controls.
@@ -3113,25 +3339,25 @@ local function BuildControls(panel, prefix, top)
         end)
     end
 
-    Stepper("rangeLabel", top - 112, 1,
+    Stepper("rangeLabel", top - 138, 1,
         function() return DungeonLevelGuideDB.range or DEFAULT_RANGE end,
         SetRange)
-    Stepper("fontLabel", top - 136, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", top - 160, 5,
+    Stepper("fontLabel", top - 162, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", top - 186, 5,
         function() return (DungeonLevelGuideDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
 
     local styleLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, top - 186)
+    styleLabel:SetPoint("TOPLEFT", 14, top - 212)
     styleLabel:SetText("Style")
-    panel.styleDropdown = StyleDropdown(panel, 58, top - 181, function(name)
+    panel.styleDropdown = StyleDropdown(panel, 58, top - 207, function(name)
         SetStyle(name)
         RefreshGUI()
     end)
 
     -- Separate lines rather than one wrapping paragraph: the panel has a
     -- fixed height, so the text has to have a predictable one too.
-    local statusY = top - 216
+    local statusY = top - 242
     for _, key in ipairs({ "statusDungeons", "statusLFG", "statusQuests" }) do
         local line = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         line:SetPoint("TOPLEFT", 14, statusY)
@@ -3148,7 +3374,7 @@ end
 
 local function BuildGUI()
     gui = CreateFrame("Frame", "DungeonLevelGuideConfigFrame", UIParent)
-    gui:SetSize(340, 337)
+    gui:SetSize(340, 363)
     gui:SetPoint("CENTER")
     gui:SetMovable(true)
     gui:SetClampedToScreen(true)
