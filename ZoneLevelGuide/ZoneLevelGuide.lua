@@ -479,6 +479,7 @@ local DEFAULTS = {
     chainHelp = false,          -- show chain suggestions and let the player answer them
     openMap = false,            -- open the world map on a click (see OpenMapAt)
     hideInRaid = false,         -- hide the zone list in a raid group
+    questCount = true,          -- quests in the log out of the most, in the title bar
     style = DEFAULT_STYLE,      -- one of STYLE_ORDER
     bgAlpha = 0.75,             -- 0 see-through, 1 solid
     fontSize = 12,              -- 6-24; nil follows the client
@@ -1564,6 +1565,12 @@ function Chains.DoneElsewhere(id)
     return nil
 end
 
+-- `instead` is one quest or a list of them, when only one of several can be done.
+function Chains.Insteads(q)
+    if type(q.instead) == "number" then return { q.instead } end
+    return type(q.instead) == "table" and q.instead or {}
+end
+
 function Chains.Done(id)
     return QuestStatus(id) == "done" and not Chains.DoneElsewhere(id)
 end
@@ -1608,7 +1615,11 @@ function Chains.Instead(q, id, depth)
     local status = QuestStatus(id)
     local elsewhere = status == "done" and Chains.DoneElsewhere(id)
     if elsewhere then return elsewhere end
-    if q.instead and status ~= "done" and QuestStatus(q.instead) == "done" then return q.instead end
+    if status ~= "done" then
+        for _, other in ipairs(Chains.Insteads(q)) do
+            if QuestStatus(other) == "done" then return other end
+        end
+    end
     if status ~= "open" then return nil end
     local by = ns.QUESTIE_DISABLED_BY and ns.QUESTIE_DISABLED_BY[id]
     if by and QuestStatus(by) == "done" then return by end
@@ -1846,6 +1857,41 @@ local title = TrackFont(titleBar:CreateFontString(nil, "OVERLAY", "GameFontNorma
 title:SetPoint("LEFT", 8, 0)
 title:SetText("Zone Level Guide")
 
+-- How many quests are in the log, and how many it holds.
+function ns.QuestLogCount()
+    if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then return nil end
+    local ok, entries, quests = pcall(C_QuestLog.GetNumQuestLogEntries)
+    if not ok then return nil end
+    if type(quests) ~= "number" or IsSecret(quests) then
+        if type(entries) ~= "number" or IsSecret(entries) or not C_QuestLog.GetInfo then return nil end
+        quests = 0
+        for index = 1, entries do
+            local gotInfo, info = pcall(C_QuestLog.GetInfo, index)
+            if gotInfo and info and not info.isHeader and not info.isHidden then quests = quests + 1 end
+        end
+    end
+    local max
+    if C_QuestLog.GetMaxNumQuestsCanAccept then
+        local gotMax, n = pcall(C_QuestLog.GetMaxNumQuestsCanAccept)
+        if gotMax and type(n) == "number" and not IsSecret(n) and n > 0 then max = n end
+    end
+    return quests, max or 40
+end
+
+-- Right-aligned in the title bar, left of the fold button.
+function ns.UpdateTitle()
+    local count = ns.questCount
+    if not count then return end
+    local quests, max = ns.QuestLogCount()
+    if not quests or (ZoneLevelGuideDB and ZoneLevelGuideDB.questCount == false) then
+        count:SetText("")
+    elseif quests >= max then
+        count:SetText(("|cffff5050%d/%d|r"):format(quests, max))
+    else
+        count:SetText(("%d/%d"):format(quests, max))
+    end
+end
+
 -- On the title bar, or the bar (same level, there to be dragged) takes the click.
 local closeBtn = CreateFrame("Button", nil, titleBar, "UIPanelCloseButton")
 closeBtn:SetPoint("TOPRIGHT", -2, -2)
@@ -2037,6 +2083,7 @@ end
 frame.Collapse = { hidden = {} }
 frame.Collapse.button = PlainButton(titleBar, "-", 18, 18)
 frame.collapseButton = frame.Collapse.button
+ns.questCount = TrackFont(titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "heading")
 
 function frame.Collapse.Paint()
     local b = frame.Collapse.button
@@ -2051,6 +2098,10 @@ function frame.Collapse.Paint()
     end
     local folded = ZoneLevelGuideDB and ZoneLevelGuideDB.collapsed
     b.label:SetText(folded and "+" or (Styled() and "\226\136\146" or "-"))
+    -- Centred on the title bar like the title, left of the buttons: the close
+    -- button is 32 wide at -2 (18 at -4 when styled), the fold button 18.
+    ns.questCount:ClearAllPoints()
+    ns.questCount:SetPoint("RIGHT", titleBar, "RIGHT", Styled() and -48 or -56, 0)
 end
 local plainPlus = PlainButton(frame, "+", 20, 20)
 plainPlus:SetPoint("TOPLEFT", plusBtn, "TOPLEFT")
@@ -2078,9 +2129,11 @@ local function ApplyStyle()
 
     if styled then
         title:SetTextColor(RGB(style.titleColor))
+        ns.questCount:SetTextColor(RGB(style.titleColor))
         rangeLabel:SetTextColor(RGB(style.dim))
     else
         title:SetTextColor(1, 0.82, 0)
+        ns.questCount:SetTextColor(1, 0.82, 0)
         rangeLabel:SetTextColor(1, 0.82, 0)
     end
 
@@ -2921,9 +2974,12 @@ local function ShowQuestTooltip(row, q)
         local verb = QuestStatus(insteadID) == "done" and "did" or "took"
         GameTooltip:AddLine(("Not available: you %s %s instead."):format(verb, otherTitle), 0.6, 0.6, 0.6, true)
     elseif q.instead then
-        local other = AllQuests()[q.instead]
-        local otherTitle = (other and other.title) or ("quest " .. q.instead)
-        GameTooltip:AddLine(("Or instead: %s -- only one of them can be done."):format(otherTitle),
+        local titles = {}
+        for _, otherID in ipairs(Chains.Insteads(q)) do
+            local other = AllQuests()[otherID]
+            table.insert(titles, (other and other.title) or ("quest " .. otherID))
+        end
+        GameTooltip:AddLine(("Or instead: %s -- only one of them can be done."):format(table.concat(titles, " or ")),
             1, 0.5, 0.25, true)
     end
     if q.classic then
@@ -3895,6 +3951,7 @@ local function BuildSettingsPage(page)
             ZoneLevelGuideDB[key] = self:GetChecked() and true or false
             if key == "shown" then ShowIf(frame, ZoneLevelGuideDB.shown) end
             if key == "hideInRaid" then ns.RaidHide.Apply() end
+            if key == "questCount" then ns.UpdateTitle() end
             RefreshList()
         end)
         boxes[key] = box
@@ -3913,11 +3970,12 @@ local function BuildSettingsPage(page)
     Checkbox("chainHelp", "Help find quest chains: show every quest, and mark ones that may follow another", -256)
     Checkbox("openMap", "Open the map when you click a zone or quest (can cause blocked-action errors)", -282)
     Checkbox("hideInRaid", "Hide the zone list in a raid group", -308)
+    Checkbox("questCount", "Show how many quests are in your log (12/40) in the title bar", -334)
 
     local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, -346)
+    styleLabel:SetPoint("TOPLEFT", 14, -372)
     styleLabel:SetText("Style")
-    page.styleDropdown = StyleDropdown(page, 58, -341, function(name)
+    page.styleDropdown = StyleDropdown(page, 58, -367, function(name)
         SetStyle(name)
         page.refresh()
     end)
@@ -3938,9 +3996,9 @@ local function BuildSettingsPage(page)
         plus:SetScript("OnClick", function() set(get() + step); page.refresh() end)
     end
 
-    Stepper("rangeLabel", -376, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
-    Stepper("fontLabel", -400, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", -424, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
+    Stepper("rangeLabel", -402, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
+    Stepper("fontLabel", -426, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", -450, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
 
     local positionLabel = ns.Layouts.Controls(page, page.alphaLabel)
@@ -4009,6 +4067,7 @@ local EVENTS = {
     "QUEST_COMPLETE", "QUEST_GREETING", "GOSSIP_SHOW", "QUEST_ACCEPT_CONFIRM",
     "LFG_LIST_AVAILABILITY_UPDATE", "LFG_UPDATE", "LFG_LOCK_INFO_RECEIVED",
     "MINIMAP_UPDATE_TRACKING", "SKILL_LINES_CHANGED", "CALENDAR_UPDATE_EVENT_LIST",
+    "QUEST_LOG_UPDATE",
 }
 for _, event in ipairs(EVENTS) do
     pcall(eventFrame.RegisterEvent, eventFrame, event)
@@ -4017,6 +4076,10 @@ end
 local LFG_EVENTS = { LFG_LIST_AVAILABILITY_UPDATE = true, LFG_UPDATE = true, LFG_LOCK_INFO_RECEIVED = true }
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
+    if event == "QUEST_LOG_UPDATE" then
+        ns.UpdateTitle()
+        return
+    end
     if event == "ADDON_LOADED" then
         if ... ~= ADDON_NAME then return end
         EnsureDB()

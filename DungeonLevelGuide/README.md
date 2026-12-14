@@ -34,6 +34,9 @@ to the map and the Group Finder.
   before that count if they gave at least 1,000 XP, since a run done far
   above the dungeon's level gives little or none. Completed runs are saved
   for the account, so every character adds to the same times.
+  A run where a boss was skipped never becomes completed in DungeonJournal.
+  If the last boss died, its time runs to that kill, and it is shown on a
+  line of its own: "With a boss skipped".
 - **Learns new dungeon quests** that you pick up in play, either from the
   quest text naming a dungeon or from progress made inside a dungeon. With
   Zone Level Guide installed, learned quests also get their quest giver and

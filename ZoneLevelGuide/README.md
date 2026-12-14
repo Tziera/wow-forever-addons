@@ -103,6 +103,9 @@ quests that start in each zone: where, from whom, and at what level.
   the ones in your quest log.
 - **Hidden in a raid group**, if you tick it in the options (off by
   default). The list comes back as it was when you leave the raid.
+- **Quests in your log** out of the most it holds, such as `12/40`, at the
+  right of the title bar, red when the log is full. On by default; a
+  checkbox in the options turns it off.
 - The −/+ beside the close button folds the panel up to its title bar, like
   Blizzard's quest tracker, and unfolds it to the height it had.
 - Seven looks: `warm` (default), `flat`, `blizzard` and `minimal`, plus

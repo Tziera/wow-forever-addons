@@ -570,7 +570,10 @@ local function ReadHealer(unit)
         local max = UnitPowerMax(unit, MANA) or 0
         if max > 0 then h.percent = 100 * (UnitPower(unit, MANA) or 0) / max end
     end
-    if HealerManaDB.showDrinking and not (h.offline or h.dead) then
+    -- Nobody drinks in combat, and there Forever keeps auras secret: reading
+    -- them throws "Auras cannot be accessed when secret", so they are left be.
+    local inCombat = InCombatLockdown and InCombatLockdown()
+    if HealerManaDB.showDrinking and not (h.offline or h.dead or inCombat) then
         local ok, drinking, aura = pcall(Drinking, unit)
         if ok then
             h.drinking = drinking
@@ -581,7 +584,7 @@ local function ReadHealer(unit)
                 local ends = aura.expirationTime
                 if type(ends) == "number" and not IsSecret(ends) and ends > 0 then h.drinkEnds = ends end
             end
-        else
+        elseif not tostring(drinking):find("secret", 1, true) then
             Report(drinking)
         end
     end

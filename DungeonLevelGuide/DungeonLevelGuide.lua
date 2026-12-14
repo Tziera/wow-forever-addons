@@ -603,8 +603,8 @@ local DUNGEON_QUESTS = {
     },
     ["Deadmines"] = {
         { id = 214, name = "Red Silk Bandanas", faction = "A", giver = "Scout Riell", where = "Westfall", x = 57, y = 47, mapID = 1436, chain = "The Defias Brotherhood", chainID = 65, chainGiver = "Gryan Stoutmantle", chainWhere = "Westfall", chainX = 56, chainY = 48, chainMapID = 1436 },
-        { id = 168, name = "Collecting Memories", faction = "A", giver = "Wilder Thistlenettle", where = "Stormwind City", x = 65, y = 21, mapID = 1453 },
-        { id = 167, name = "Oh Brother. . .", faction = "A", giver = "Wilder Thistlenettle", where = "Stormwind City", x = 65, y = 21, mapID = 1453 },
+        { id = 168, name = "Collecting Memories", faction = "A", giver = "Wilder Thistlenettle", where = "Stormwind City", x = 65, y = 21, mapID = 1453, outside = true },
+        { id = 167, name = "Oh Brother. . .", faction = "A", giver = "Wilder Thistlenettle", where = "Stormwind City", x = 65, y = 21, mapID = 1453, outside = true },
         { id = 2040, name = "Underground Assault", faction = "A", giver = "Shoni the Shilent", where = "Stormwind City", x = 56, y = 12, mapID = 1453 },
         { id = 166, name = "The Defias Brotherhood", faction = "A", giver = "Gryan Stoutmantle", where = "Westfall", x = 56, y = 48, mapID = 1436, chain = "The Defias Brotherhood", chainID = 65, chainGiver = "Gryan Stoutmantle", chainWhere = "Westfall", chainX = 56, chainY = 48, chainMapID = 1436 },
         { id = 92753, name = "Destruction in Deadmines", faction = "A", giver = "Alba Fairmoon", where = "Westfall", x = 53, y = 53, mapID = 1436, chain = "Murloc Gills and Testing the Wells", chainID = 92744, chainGiver = "Alba Fairmoon", chainWhere = "Westfall", chainX = 53, chainY = 53, chainMapID = 1436, note = "Plant the Extra-Destructive Explosives at the forge hidden inside, then meet Alba Fairmoon at the exit." },
@@ -691,7 +691,6 @@ local DUNGEON_QUESTS = {
     ["Scarlet Monastery - Graveyard"] = {
         { id = 1051, name = "Vorrel's Revenge", faction = "H", giver = "Vorrel Sengutz" },
         { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
-        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
     },
     ["Scarlet Monastery - Library"] = {
         { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
@@ -700,19 +699,17 @@ local DUNGEON_QUESTS = {
         { id = 1050, name = "Mythology of the Titans", faction = "A", giver = "Librarian Mae Paledust", where = "Ironforge", x = 75, y = 12, mapID = 1455 },
         { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
         { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
-        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
+        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416 },
     },
     ["Scarlet Monastery - Armory"] = {
         { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
         { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
         { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
-        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
     },
     ["Scarlet Monastery - Cathedral"] = {
         { id = 1113, name = "Hearts of Zeal", faction = "H", giver = "Master Apothecary Faranell", where = "Undercity", x = 49, y = 69, mapID = 1458, chain = "Going, Going, Guano!", chainID = 1109, chainGiver = "Master Apothecary Faranell", chainWhere = "Undercity", chainX = 49, chainY = 69, chainMapID = 1458, note = "Hearts drop in all four wings." },
         { id = 1053, name = "In the Name of the Light", faction = "A", giver = "Raleigh the Devout", where = "Hillsbrad Foothills", x = 52, y = 58, mapID = 1424, chain = "Down the Scarlet Path", chainID = 261, chainGiver = "Brother Anton", chainWhere = "Desolace", chainX = 66, chainY = 8, chainMapID = 1443, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
         { id = 1048, name = "Into The Scarlet Monastery", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458, note = "Herod is in the Armory, Mograine and Whitemane in the Cathedral, Loksey in the Library." },
-        { id = 96800, name = "Past Due", faction = "A", giver = "Magus Olvek", where = "Alterac Mountains", x = 10, y = 62, mapID = 1416, note = "Which wing it is done in is not known yet." },
     },
     ["Scholomance"] = {
         { id = 5529, name = "Plagued Hatchlings", giver = "Betina Bigglezink", where = "Eastern Plaguelands", x = 82, y = 60, mapID = 1423 },
@@ -852,7 +849,11 @@ local DEFAULTS = {
 -- of levels seen, and a group at the bottom set apart by a gap of PET_GAP
 -- levels or more is left out -- but only when it is the smaller part, so a
 -- boss a few levels above the trash never takes the trash with it.
-local MobSpan = { PET_GAP = 3 }
+-- At the top, a single level TOP_GAP or more above the rest is left out too
+-- (The Drowned City, 2026-12-08: one optional mob at 45 over trash at 35-40),
+-- when at least TOP_REST levels remain. Classic's last bosses stand at most
+-- three levels above their trash.
+local MobSpan = { PET_GAP = 3, TOP_GAP = 4, TOP_REST = 3 }
 
 function MobSpan.levelsOf(seen, into)
     into = into or {}
@@ -864,7 +865,8 @@ function MobSpan.levelsOf(seen, into)
     return into
 end
 
--- min, max and the levels left out at the bottom (low, high), if any.
+-- min, max, the levels left out at the bottom (low, high) and the one left
+-- out at the top, if any.
 function MobSpan.trimmed(levels)
     local sorted = {}
     for level in pairs(levels) do
@@ -872,15 +874,20 @@ function MobSpan.trimmed(levels)
     end
     if #sorted == 0 then return nil end
     table.sort(sorted)
+    local first, petMin, petMax = 1, nil, nil
     for i = 1, #sorted - 1 do
         if sorted[i + 1] - sorted[i] >= MobSpan.PET_GAP then
             if i < #sorted - i then
-                return sorted[i + 1], sorted[#sorted], sorted[1], sorted[i]
+                first, petMin, petMax = i + 1, sorted[1], sorted[i]
             end
             break
         end
     end
-    return sorted[1], sorted[#sorted]
+    local last, above = #sorted, nil
+    if last - first >= MobSpan.TOP_REST and sorted[last] - sorted[last - 1] >= MobSpan.TOP_GAP then
+        last, above = last - 1, sorted[last]
+    end
+    return sorted[first], sorted[last], petMin, petMax, above
 end
 
 -- Field by field rather than one table literal, because a saved database from
@@ -2105,8 +2112,8 @@ local function MeasuredLevels(d)
         end
     end
     if not levels then return nil end
-    local min, max, petMin, petMax = MobSpan.trimmed(levels)
-    return { min = min, max = max, petMin = petMin, petMax = petMax }
+    local min, max, petMin, petMax, above = MobSpan.trimmed(levels)
+    return { min = min, max = max, petMin = petMin, petMax = petMax, above = above }
 end
 
 -- bottom, top, and whether they were measured here.
@@ -2151,6 +2158,83 @@ local function CurrentInstanceName()
     local inside, kind = IsInInstance()
     if not inside or kind ~= "party" then return nil end
     return (GetInstanceInfo())
+end
+
+-- The client calls all four Scarlet Monastery wings "Scarlet Monastery".
+-- DungeonJournal works out the wing, and is asked first; without it the
+-- wing comes from the map or the room. Forever's maps did not give the wing
+-- in Armory (2026-12-05), so the rooms matter.
+ns.SCARLET_WING_MAPS = {
+    [302] = "Scarlet Monastery - Graveyard", [303] = "Scarlet Monastery - Library",
+    [304] = "Scarlet Monastery - Armory", [305] = "Scarlet Monastery - Cathedral",
+}
+ns.SCARLET_WING_ROOMS = {
+    ["chamber of atonement"] = "Graveyard", ["forlorn cloister"] = "Graveyard", ["honor's tomb"] = "Graveyard",
+    ["huntsman's cloister"] = "Library", ["gallery of treasures"] = "Library", ["athenaeum"] = "Library",
+    ["training grounds"] = "Armory", ["footman's armory"] = "Armory", ["crusader's armory"] = "Armory",
+    ["hall of champions"] = "Armory", ["chapel gardens"] = "Cathedral", ["crusader's chapel"] = "Cathedral",
+}
+
+-- How DungeonJournal found the wing. Inside, Forever gives neither map nor
+-- room (2026-12-05), so the entrance used is what tells the wings apart --
+-- the journal calls a known entrance a guess, but it is the right one. "this
+-- visit" can be left over from an earlier wing, and "last choice" is
+-- nothing at all.
+ns.SCARLET_JOURNAL_TRUSTED = {
+    ["map id"] = true, ["map name"] = true, ["room name"] = true,
+    ["known entrance"] = true, ["entrance used"] = true,
+}
+
+-- What each source said last time is kept in SavedVariables (scarletCheck)
+-- and shown by /dlg levels, so a wing that is not found can be looked into.
+function ns.ScarletWing()
+    local check = { time = time and time() }
+    if DungeonLevelGuideDB then DungeonLevelGuideDB.scarletCheck = check end
+    local function plain(v)
+        if issecretvalue and issecretvalue(v) then return nil, "secret" end
+        return v
+    end
+    local fdj = _G.ForeverDungeonJournal_NS
+    if fdj and type(fdj.ResolveScarletWing) == "function" then
+        local ok, wing, how, sure = pcall(fdj.ResolveScarletWing)
+        check.journal = ok and ("%s (%s, %s)"):format(tostring(wing), tostring(how), sure and "sure" or "guess")
+            or "error: " .. tostring(wing)
+        wing = ok and ns.SCARLET_JOURNAL_TRUSTED[how] and type(wing) == "string"
+            and wing:match("^Scarlet Monastery: (%a+)$")
+        if wing then return "Scarlet Monastery - " .. wing end
+    else
+        check.journal = "not loaded"
+    end
+    if C_Map and C_Map.GetBestMapForUnit then
+        local ok, map = pcall(C_Map.GetBestMapForUnit, "player")
+        local why
+        if ok then map, why = plain(map) end
+        check.map = why or tostring(map)
+        if type(map) == "number" and ns.SCARLET_WING_MAPS[map] then return ns.SCARLET_WING_MAPS[map] end
+    end
+    for _, name in ipairs({ "GetSubZoneText", "GetMinimapZoneText" }) do
+        local getter = _G[name]
+        local ok, room = pcall(getter)
+        local why
+        if ok then room, why = plain(room) end
+        check[name] = why or tostring(room)
+        local wing = type(room) == "string" and ns.SCARLET_WING_ROOMS[room:lower()]
+        if wing then return "Scarlet Monastery - " .. wing end
+    end
+    return nil
+end
+
+-- The instance name mob levels are kept under: the wing's own name in
+-- Scarlet Monastery, so that each wing gets its own levels. A room that
+-- names no wing keeps the last one found on this visit.
+function ns.MobLevelInstanceName()
+    local instanceName = CurrentInstanceName()
+    if instanceName ~= "Scarlet Monastery" then
+        ns.lastScarletWing = nil
+        return instanceName
+    end
+    ns.lastScarletWing = ns.ScarletWing() or ns.lastScarletWing
+    return ns.lastScarletWing or instanceName
 end
 
 local IGNORED_CREATURE_TYPES = { ["Critter"] = true, ["Non-combat Pet"] = true }
@@ -2251,7 +2335,7 @@ end
 -- A loose level goes in looseLevels, apart from the real ones, until it is
 -- known how far it can be trusted.
 local function RecordMobLevel(unit)
-    local instanceName = CurrentInstanceName()
+    local instanceName = ns.MobLevelInstanceName()
     if not instanceName or type(unit) ~= "string" then return false end
     local level, loose, unread, normal = HostileMobLevel(unit)
     NoteMisses(instanceName, unread)
@@ -2342,11 +2426,14 @@ end
 
 -- "22-28", or "24-28 (19-20 left out, likely pets)".
 function MobSpan.report(seen)
-    local min, max, petMin, petMax = MobSpan.trimmed(MobSpan.levelsOf(seen))
+    local min, max, petMin, petMax, above = MobSpan.trimmed(MobSpan.levelsOf(seen))
     local text = ("%d-%d"):format(min, max)
     if petMin then
         text = text .. (" (%s left out, likely pets)"):format(
             petMin == petMax and tostring(petMin) or ("%d-%d"):format(petMin, petMax))
+    end
+    if above then
+        text = text .. (" (%d left out, alone above the rest)"):format(above)
     end
     return text
 end
@@ -2378,6 +2465,13 @@ local function MobLevelReport()
     end
     for name, seen in pairs(DungeonLevelGuideDB.normalLevels or {}) do
         table.insert(lines, ("  %s: %d-%d non-elite, not counted -- mostly the mobs' pets"):format(name, seen.min, seen.max))
+    end
+
+    local check = DungeonLevelGuideDB.scarletCheck
+    if check then
+        table.insert(lines, ("Scarlet Monastery wing, last look: journal %s, map %s, room %s / %s"):format(
+            tostring(check.journal), tostring(check.map), tostring(check.GetSubZoneText),
+            tostring(check.GetMinimapZoneText)))
     end
 
     local harvested = {}
@@ -2656,6 +2750,23 @@ function ns.RunTimes.Seconds(run)
     return stop - start
 end
 
+-- A run that ended with the last boss dead but some boss it needs left
+-- alive never becomes "completed" in the journal. Its time runs to the last
+-- boss's kill, and it is kept apart as a run with a skipped boss.
+function ns.RunTimes.FinalKill(run)
+    for _, k in ipairs(run.kills or {}) do
+        if type(k) == "table" and k.f and k.b and type(k.t) == "number" then return k.t end
+    end
+    return nil
+end
+
+function ns.RunTimes.SkippedSeconds(run)
+    local stop = ns.RunTimes.FinalKill(run)
+    if not stop then return nil end
+    return ns.RunTimes.Seconds({ startedAt = run.startedAt, firstTrash = run.firstTrash,
+        firstKill = run.firstKill, finalKill = stop })
+end
+
 function ns.RunTimes.XP(run)
     local xp = 0
     for _, k in ipairs(run.kills or {}) do
@@ -2685,10 +2796,19 @@ function ns.RunTimes.Collect()
                 entry = { dungeon = d.name, level = type(level) == "number" and level > 0 and level or nil }
                 store[key] = entry
             end
-            if run.completed and (not entry or not entry.seconds) then
+            if run.completed and (not entry or not entry.seconds or entry.skipped) then
                 entry = entry or {}
                 entry.dungeon, entry.seconds, entry.xp = d.name, ns.RunTimes.Seconds(run), ns.RunTimes.XP(run)
+                entry.skipped = nil
                 store[key] = entry
+            elseif run.closed and not run.completed and (not entry or not entry.seconds) then
+                local seconds = ns.RunTimes.SkippedSeconds(run)
+                if seconds then
+                    entry = entry or {}
+                    entry.dungeon, entry.seconds, entry.xp = d.name, seconds, ns.RunTimes.XP(run)
+                    entry.skipped = true
+                    store[key] = entry
+                end
             end
         end
     end
@@ -2710,13 +2830,15 @@ function ns.RunTimes.Counts(d, entry)
 end
 
 -- { count, average, fastest, slowest } for the dungeon's runs that count,
--- or nil when there are none.
-function ns.RunTimes.For(d)
+-- or nil when there are none. `skipped` picks the runs with a skipped boss
+-- instead of the full ones.
+function ns.RunTimes.For(d, skipped)
     local store = ns.RunTimes.Store()
     if not store then return nil end
     local count, total, fastest, slowest = 0, 0, nil, nil
     for _, entry in pairs(store) do
-        if entry.dungeon == d.name and ns.RunTimes.Counts(d, entry) then
+        if entry.dungeon == d.name and (entry.skipped or false) == (skipped or false)
+            and ns.RunTimes.Counts(d, entry) then
             count, total = count + 1, total + entry.seconds
             fastest = math.min(fastest or entry.seconds, entry.seconds)
             slowest = math.max(slowest or entry.seconds, entry.seconds)
@@ -2730,16 +2852,20 @@ function ns.RunTimes.Minutes(seconds)
     return ("%d min"):format(math.floor(seconds / 60 + 0.5))
 end
 
-function ns.RunTimes.AddLines(d)
-    local t = ns.RunTimes.For(d)
-    if not t then return end
+function ns.RunTimes.Line(label, t)
     local M = ns.RunTimes.Minutes
     if t.count == 1 then
-        GameTooltip:AddLine(("Run time: %s (1 run)"):format(M(t.average)), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%s: %s (1 run)"):format(label, M(t.average)), 0.8, 0.8, 0.8)
     else
-        GameTooltip:AddLine(("Run time: ~%s (%d runs, %d-%s)"):format(
-            M(t.average), t.count, math.floor(t.fastest / 60 + 0.5), M(t.slowest)), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%s: ~%s (%d runs, %d-%s)"):format(
+            label, M(t.average), t.count, math.floor(t.fastest / 60 + 0.5), M(t.slowest)), 0.8, 0.8, 0.8)
     end
+end
+
+function ns.RunTimes.AddLines(d)
+    local full, skipped = ns.RunTimes.For(d), ns.RunTimes.For(d, true)
+    if full then ns.RunTimes.Line("Run time", full) end
+    if skipped then ns.RunTimes.Line(full and "With a boss skipped" or "Run time, boss skipped", skipped) end
 end
 
 -- The journal makes a run at the first kill, so the end of that first fight
