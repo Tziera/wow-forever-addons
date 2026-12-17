@@ -19,6 +19,10 @@ the tracker shows what there is to do here.
   until you get there. In a dungeon only its own quests are watched. A
   quest you add yourself stays, wherever it is, and
   one you take off stays off.
+- **Keep the focused quest** (on by default): sorting restores the game's
+  quest arrow if the quest was moved. The focused quest stays on the tracker
+  when you change zones. Turn this off in the addon settings to let sorting
+  and zone filtering handle that quest as usual.
 - **Watch all quests:** `/sqt all`, or the button on the settings page,
   watches every quest in your log and stops taking any off.
 - **Works with Turn-In Queue:** completed quests that Turn-In Queue takes
