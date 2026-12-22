@@ -63,7 +63,7 @@ ns.RECORDED_QUESTS = {
     [6612] = { leadsTo = 6610 },
     [95217] = { class = false },
     [96243] = { instead = 94373 },
-    [94947] = { title = "Welcome to Azeroth", level = 13, zone = "Alterac Mountains", mapID = 1416, x = 12.3, y = 56.3, giver = "Denaaris Stargale", side = "A", races = "Skyborne" },
+    [94947] = { title = "Welcome to Azeroth", level = 13, zone = "Alterac Mountains", mapID = 1416, x = 12.3, y = 56.3, giver = "Denaaris Stargale", side = "A", after = 94946, afterTitle = "The Magical City of Dalaran", races = "Skyborne" },
     [96987] = { title = "Opportunistic Education", level = 33, dungeon = true, zone = "Alterac Mountains", mapID = 1416, side = "H" },
     [510] = { title = "Foreboding Plans", level = 34, zone = "Alterac Mountains", mapID = 1416, x = 58.3, y = 68, giver = "Syndicate Documents", side = "A" },
     [511] = { title = "Encrypted Letter", level = 34, zone = "Alterac Mountains", mapID = 1416, x = 58.3, y = 68, giver = "Syndicate Documents", side = "A" },
@@ -2034,6 +2034,6 @@ ns.RECORDED_QUESTS = {
     [93165] = { title = "Mercy Falls on Deaf Ears", level = 13, zone = "Zephras Isle", mapID = 2521, x = 63.8, y = 36, giver = "Vayn Moongaze", side = false },
     [93172] = { title = "Free the Hollows", level = 13, zone = "Zephras Isle", mapID = 2521, x = 54, y = 38.9, giver = "Strange Hermit", side = false, needsQuest = 93159, needsQuestTitle = "The Strange Hermit" },
     [93459] = { title = "More Al'Aketh Ears", level = 13, zone = "Zephras Isle", mapID = 2521, x = 63.8, y = 36, giver = "Vayn Moongaze", handIn = true, repeatable = true, side = false, after = 93165, afterTitle = "Mercy Falls on Deaf Ears" },
-    [94946] = { title = "The Magical City of Dalaran", level = 13, zone = "Zephras Isle", mapID = 2521, x = 66.6, y = 79.9, giver = "Elaadrin Evengale", side = "A", after = 93089, afterTitle = "What Comes Next", leadsTo = 94947 },
+    [94946] = { title = "The Magical City of Dalaran", level = 13, zone = "Zephras Isle", mapID = 2521, x = 66.6, y = 79.9, giver = "Elaadrin Evengale", side = "A", after = 93089, afterTitle = "What Comes Next" },
     [95349] = { title = "The Earthen Ring", level = 13, zone = "Zephras Isle", mapID = 2521, x = 59.1, y = 79.8, giver = "Ayessa Dawnsinger", side = "H", after = 93090, afterTitle = "What Comes Next" },
 }
