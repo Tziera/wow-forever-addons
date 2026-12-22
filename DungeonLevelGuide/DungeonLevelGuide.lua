@@ -638,6 +638,9 @@ local DUNGEON_QUESTS = {
         { id = 96403, name = "Important Heirlooms", faction = "A", giver = "Thom Filch", where = "Ironforge", x = 32, y = 44, mapID = 1455 },
         { id = 98423, name = "The Treaty of Understanding", faction = "A", inside = true, fromObject = true },
     },
+    ["Krol'dok Stronghold"] = {
+        { id = 94980, name = "Krol'dok Moulding", faction = "A", inside = true, fromDrop = true, note = "Tunk drops the mould. Hand it in to Alphonse Dumas in Farholde Keep, Riverglades (64.4, 82), who goes on with Key Ingredients: 4 Thick Leather and 12 Iron Bars." },
+    },
     ["Maraudon"] = {
         { id = 7068, name = "Shadowshard Fragments", faction = "H", giver = "Uthel'nay", where = "Orgrimmar", x = 39, y = 86, mapID = 1454 },
         { id = 7070, name = "Shadowshard Fragments", faction = "A", giver = "Archmage Tervosh", where = "Dustwallow Marsh", x = 66, y = 49, mapID = 1445 },
@@ -661,11 +664,11 @@ local DUNGEON_QUESTS = {
         { id = 5761, name = "Slaying the Beast", faction = "H", giver = "Neeru Fireblade", where = "Orgrimmar", x = 50, y = 51, mapID = 1454 },
     },
     ["Razorfen Downs"] = {
-        { id = 6626, name = "A Host of Evil", giver = "Myriam Moonsinger", where = "The Barrens", x = 49, y = 95, mapID = 1413 },
+        { id = 6626, name = "A Host of Evil", giver = "Myriam Moonsinger", where = "The Barrens", x = 49, y = 95, mapID = 1413, outside = true },
         { id = 6521, name = "An Unholy Alliance", faction = "H", giver = "Varimathras", where = "Undercity", x = 56, y = 92, mapID = 1458 },
         { id = 6522, name = "An Unholy Alliance", faction = "H" },
-        { id = 3523, name = "Scourge of the Downs", giver = "Belnistrasz" },
-        { id = 3525, name = "Extinguishing the Idol", giver = "Belnistrasz", chain = "Scourge of the Downs", chainID = 3523, chainGiver = "Belnistrasz" },
+        { id = 3523, name = "Scourge of the Downs", giver = "Belnistrasz", inside = true, note = "Talk to Belnistrasz again and hand in the Oathstone he gave you. Everyone in the group must do this before Extinguishing the Idol, the escort, is started." },
+        { id = 3525, name = "Extinguishing the Idol", giver = "Belnistrasz", inside = true, note = "An escort: wait until everyone in the group has handed in Scourge of the Downs.", chain = "Scourge of the Downs", chainID = 3523, chainGiver = "Belnistrasz" },
         { id = 3341, name = "Bring the End", faction = "H", giver = "Andrew Brownell", where = "Undercity", x = 74, y = 33, mapID = 1458 },
         { id = 3636, name = "Bring the Light", faction = "A", giver = "Archbishop Benedictus", where = "Stormwind City", x = 40, y = 27, mapID = 1453 },
         { id = 96773, name = "The Coldbringer's Eye", faction = "A", giver = "Archmage Lan'dalock", where = "Alterac Mountains", x = 15, y = 74, mapID = 1416 },
@@ -773,6 +776,14 @@ local DUNGEON_QUESTS = {
         { id = 2398, name = "The Lost Dwarves", faction = "A", giver = "Prospector Stormpike", where = "Ironforge", x = 75, y = 12, mapID = 1455 },
         { id = 2284, name = "Necklace Recovery, Take 2", faction = "H", giver = "Dran Droffers", where = "Orgrimmar", x = 60, y = 37, mapID = 1454, chain = "Necklace Recovery", chainID = 2283, chainGiver = "Dran Droffers", chainWhere = "Orgrimmar", chainX = 60, chainY = 37, chainMapID = 1454 },
         { id = 2200, name = "Back to Uldaman", faction = "A", giver = "Talvash del Kissel", where = "Ironforge", x = 36, y = 4, mapID = 1455, chain = "The Shattered Necklace", chainID = 2198 },
+        { id = 2418, name = "Power Stones", giver = "Rigglefuzz", where = "Badlands", x = 42, y = 53, mapID = 1418, note = "Can be done outside the dungeon as well as inside." },
+        { id = 17, name = "Uldaman Reagent Run", faction = "A", giver = "Ghak Healtouch", where = "Loch Modan", x = 37, y = 49, mapID = 1432, note = "Can be done outside the dungeon as well as inside." },
+        { id = 2202, name = "Uldaman Reagent Run", faction = "H", giver = "Jarkal Mossmeld", where = "Badlands", x = 2, y = 46, mapID = 1418, note = "Can be done outside the dungeon as well as inside." },
+        { id = 721, name = "A Sign of Hope", faction = "A", giver = "Prospector Ryedol", where = "Badlands", x = 53, y = 43, mapID = 1418, outside = true, note = "Leads to Amulet of Secrets." },
+        { id = 722, name = "Amulet of Secrets", faction = "A", giver = "Hammertoe Grez", where = "Badlands", x = 38, y = 11, mapID = 1418, outside = true, chain = "A Sign of Hope", chainID = 721, chainGiver = "Prospector Ryedol", chainWhere = "Badlands", chainX = 53, chainY = 43, chainMapID = 1418 },
+        { id = 704, name = "Agmond's Fate", faction = "A", giver = "Prospector Ironband", where = "Loch Modan", x = 66, y = 66, mapID = 1432, outside = true },
+        { id = 709, name = "Solution to Doom", giver = "Theldurin the Lost", where = "Badlands", x = 51, y = 77, mapID = 1418, outside = true },
+        { id = 1360, name = "Reclaimed Treasures", faction = "A", giver = "Krom Stoutarm", where = "Ironforge", x = 74, y = 10, mapID = 1455, outside = true },
     },
     ["Wailing Caverns"] = {
         { id = 1486, name = "Deviate Hides", giver = "Nalpak", where = "The Barrens", x = 46, y = 36, mapID = 1413 },
@@ -2725,7 +2736,7 @@ end
 -- A run counts only if you were in the dungeon's level span. The journal
 -- does not keep your level, so it is noted here when a run starts. Runs from
 -- before that are judged by their XP instead.
-ns.RunTimes = { MIN_XP = 1000, START_WINDOW = 2 * 3600, events = CreateFrame("Frame") }
+ns.RunTimes = { MIN_XP = 1000, START_WINDOW = 2 * 3600, SAME_RUN = 300, events = CreateFrame("Frame") }
 
 function ns.RunTimes.Store()
     if not DungeonLevelGuideAccountDB then return nil end
@@ -2829,21 +2840,48 @@ function ns.RunTimes.Counts(d, entry)
     return (entry.xp or 0) >= ns.RunTimes.MIN_XP
 end
 
+-- This account's runs plus, when SharedRuns.lua is there, the other accounts'.
+function ns.RunTimes.All()
+    local all = {}
+    for key, entry in pairs(ns.SHARED_RUNS or {}) do all[key] = entry end
+    for key, entry in pairs(ns.RunTimes.Store() or {}) do
+        local shared = all[key]
+        if not shared or (entry.seconds and not (entry.skipped and not shared.skipped)) then all[key] = entry end
+    end
+    return all
+end
+
 -- { count, average, fastest, slowest } for the dungeon's runs that count,
 -- or nil when there are none. `skipped` picks the runs with a skipped boss
 -- instead of the full ones.
 function ns.RunTimes.For(d, skipped)
-    local store = ns.RunTimes.Store()
-    if not store then return nil end
-    local count, total, fastest, slowest = 0, 0, nil, nil
-    for _, entry in pairs(store) do
+    local runs = {}
+    for key, entry in pairs(ns.RunTimes.All()) do
         if entry.dungeon == d.name and (entry.skipped or false) == (skipped or false)
             and ns.RunTimes.Counts(d, entry) then
-            count, total = count + 1, total + entry.seconds
-            fastest = math.min(fastest or entry.seconds, entry.seconds)
-            slowest = math.max(slowest or entry.seconds, entry.seconds)
+            local who, created = key:match("^(.*)#(%d+)$")
+            table.insert(runs, { key = key, who = who, created = tonumber(created) or 0, seconds = entry.seconds })
         end
     end
+    table.sort(runs, function(a, b)
+        if a.created ~= b.created then return a.created < b.created end
+        return a.key < b.key
+    end)
+    local kept, total, fastest, slowest = {}, 0, nil, nil
+    for _, run in ipairs(runs) do
+        -- Two of your characters in the same group: one run, not two.
+        local same = false
+        for _, other in ipairs(kept) do
+            if other.who ~= run.who and run.created - other.created <= ns.RunTimes.SAME_RUN then same = true end
+        end
+        if not same then
+            table.insert(kept, run)
+            total = total + run.seconds
+            fastest = math.min(fastest or run.seconds, run.seconds)
+            slowest = math.max(slowest or run.seconds, run.seconds)
+        end
+    end
+    local count = #kept
     if count == 0 then return nil end
     return { count = count, average = total / count, fastest = fastest, slowest = slowest }
 end
@@ -2856,8 +2894,10 @@ function ns.RunTimes.Line(label, t)
     local M = ns.RunTimes.Minutes
     if t.count == 1 then
         GameTooltip:AddLine(("%s: %s (1 run)"):format(label, M(t.average)), 0.8, 0.8, 0.8)
+    elseif M(t.fastest) == M(t.slowest) then
+        GameTooltip:AddLine(("%s: %s (%d runs)"):format(label, M(t.average), t.count), 0.8, 0.8, 0.8)
     else
-        GameTooltip:AddLine(("%s: ~%s (%d runs, %d-%s)"):format(
+        GameTooltip:AddLine(("%s: avg %s (%d runs, %d-%s)"):format(
             label, M(t.average), t.count, math.floor(t.fastest / 60 + 0.5), M(t.slowest)), 0.8, 0.8, 0.8)
     end
 end

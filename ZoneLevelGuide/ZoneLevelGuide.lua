@@ -1156,6 +1156,35 @@ local function ObjectivesText(questID)
     return #parts > 0 and table.concat(parts, " ") or nil
 end
 
+-- A quest just accepted may not have its text yet: the objective then reads
+-- "0/8" and nothing more. Dungeon Level Guide looks for the dungeon's name in
+-- the text, so it is read again from the log until there are words in it.
+function ns.HasWords(text)
+    return type(text) == "string" and text:find("[^%d%s/:]") ~= nil
+end
+
+function ns.FillTexts()
+    local log = C_QuestLog
+    if not (ZoneLevelGuideDB and ZoneLevelGuideDB.quests and log and log.GetLogIndexForQuestID) then return end
+    for id, q in pairs(ZoneLevelGuideDB.quests) do
+        if q.dungeon and not ns.HasWords(q.text) then
+            local okIndex, index = pcall(log.GetLogIndexForQuestID, id)
+            if okIndex and type(index) == "number" and index > 0 then
+                local parts = {}
+                local okText, description, goal = pcall(GetQuestLogQuestText, index)
+                if okText then
+                    for _, part in ipairs({ Readable(description) or "", Readable(goal) or "" }) do
+                        if ns.HasWords(part) then table.insert(parts, part) end
+                    end
+                end
+                local objectives = Readable(ObjectivesText(id))
+                if ns.HasWords(objectives) then table.insert(parts, objectives) end
+                if #parts > 0 then q.text = table.concat(parts, " ") end
+            end
+        end
+    end
+end
+
 -- Forever's "Camping 101: Skinning" and its kin name their profession.
 -- `profession = false` in the shipped data means it was checked: none needed.
 -- Cooking's never needs it: that one sends you to learn it.
@@ -2898,6 +2927,9 @@ local function ShowQuestTooltip(row, q)
     if q.needs then
         GameTooltip:AddLine("Needs: " .. q.needs, 1, 0.5, 0.25, true)
     end
+    if q.tip then
+        GameTooltip:AddLine("Tip: " .. q.tip, 0.6, 0.8, 1, true)
+    end
     local spots = ItemSpots(q)
     if spots then
         local here = (q.here and #q.here > 0) and q.here or { spots[1] }
@@ -4078,6 +4110,7 @@ local LFG_EVENTS = { LFG_LIST_AVAILABILITY_UPDATE = true, LFG_UPDATE = true, LFG
 eventFrame:SetScript("OnEvent", function(_, event, ...)
     if event == "QUEST_LOG_UPDATE" then
         ns.UpdateTitle()
+        ns.FillTexts()
         return
     end
     if event == "ADDON_LOADED" then
