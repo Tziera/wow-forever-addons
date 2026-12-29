@@ -775,13 +775,17 @@ local DUNGEON_QUESTS = {
     ["Uldaman"] = {
         { id = 2398, name = "The Lost Dwarves", faction = "A", giver = "Prospector Stormpike", where = "Ironforge", x = 75, y = 12, mapID = 1455 },
         { id = 2284, name = "Necklace Recovery, Take 2", faction = "H", giver = "Dran Droffers", where = "Orgrimmar", x = 60, y = 37, mapID = 1454, chain = "Necklace Recovery", chainID = 2283, chainGiver = "Dran Droffers", chainWhere = "Orgrimmar", chainX = 60, chainY = 37, chainMapID = 1454 },
+        { id = 2198, name = "The Shattered Necklace", faction = "A", fromDrop = true, drop = "drops from the Shadowforge dwarves", where = "Badlands", x = 38, y = 15, mapID = 1418, note = "Starts from the Shattered Necklace, which the Shadowforge dwarves drop." },
         { id = 2200, name = "Back to Uldaman", faction = "A", giver = "Talvash del Kissel", where = "Ironforge", x = 36, y = 4, mapID = 1455, chain = "The Shattered Necklace", chainID = 2198 },
+        { id = 2201, name = "Find the Gems", faction = "A", inside = true, fromObject = true, giver = "Remains of a Paladin", where = "Uldaman", chain = "The Shattered Necklace", chainID = 2198, note = "Picked up inside, where Back to Uldaman ends. Once you have all three gems, use Talvash's Phial of Scrying before you kill the last boss." },
+        { id = 2204, name = "Restoring the Necklace", faction = "A", inside = true, giver = "Talvash del Kissel", where = "through the Phial of Scrying", chain = "The Shattered Necklace", chainID = 2198, note = "Comes when you use Talvash's Phial of Scrying with all three gems. The last boss, Archaedas, drops the power source it asks for. Hand it in to Talvash del Kissel in Ironforge, who then has a last step you can hand in at once. If you lose the phial, he has Replacement Phial while you are on this chain." },
         { id = 2418, name = "Power Stones", giver = "Rigglefuzz", where = "Badlands", x = 42, y = 53, mapID = 1418, note = "Can be done outside the dungeon as well as inside." },
         { id = 17, name = "Uldaman Reagent Run", faction = "A", giver = "Ghak Healtouch", where = "Loch Modan", x = 37, y = 49, mapID = 1432, note = "Can be done outside the dungeon as well as inside." },
         { id = 2202, name = "Uldaman Reagent Run", faction = "H", giver = "Jarkal Mossmeld", where = "Badlands", x = 2, y = 46, mapID = 1418, note = "Can be done outside the dungeon as well as inside." },
         { id = 721, name = "A Sign of Hope", faction = "A", giver = "Prospector Ryedol", where = "Badlands", x = 53, y = 43, mapID = 1418, outside = true, note = "Leads to Amulet of Secrets." },
         { id = 722, name = "Amulet of Secrets", faction = "A", giver = "Hammertoe Grez", where = "Badlands", x = 38, y = 11, mapID = 1418, outside = true, chain = "A Sign of Hope", chainID = 721, chainGiver = "Prospector Ryedol", chainWhere = "Badlands", chainX = 53, chainY = 43, chainMapID = 1418 },
         { id = 704, name = "Agmond's Fate", faction = "A", giver = "Prospector Ironband", where = "Loch Modan", x = 66, y = 66, mapID = 1432, outside = true },
+        { id = 1139, name = "The Lost Tablets of Will", faction = "A", giver = "Advisor Belgrum", where = "Ironforge", x = 77, y = 10, mapID = 1455 },
         { id = 709, name = "Solution to Doom", giver = "Theldurin the Lost", where = "Badlands", x = 51, y = 77, mapID = 1418, outside = true },
         { id = 1360, name = "Reclaimed Treasures", faction = "A", giver = "Krom Stoutarm", where = "Ironforge", x = 74, y = 10, mapID = 1455, outside = true },
     },
@@ -849,6 +853,7 @@ local DEFAULTS = {
     openMap = false,                        -- open the world map on a click (see OpenMapAt)
     style = DEFAULT_STYLE,                  -- one of STYLE_ORDER
     bgAlpha = 0.75,                         -- 0 see-through, 1 solid
+    -- barAlpha, the title bar's own, is absent: the bar follows bgAlpha until set.
     hideInRaid = false,                     -- hide the panel in a raid group
     -- fontSize is deliberately absent: nil means "whatever the client's own
     -- font object uses", which is read off it rather than assumed. Put a
@@ -1208,6 +1213,194 @@ local function LearnedFor(d)
     return out
 end
 
+-- ------------------------------------------------------------
+-- Quest chains
+--
+-- A chain whose steps are listed together under its dungeon. A number is a
+-- quest in DUNGEON_QUESTS and gets a row of its own; a table is a step on the
+-- way that has nothing to do with the dungeon. Those share one grey row,
+-- "... 5 steps", until they are done. The steps are in order, and the last is
+-- one of the dungeon's own.
+-- ------------------------------------------------------------
+
+ns.Chains = { LISTS = {
+    ["Uldaman"] = {
+        {
+            { id = 720, name = "A Sign of Hope", giver = "Crumpled Map", where = "Badlands", x = 53, y = 34, mapID = 1418 },
+            721,
+            722,
+            { id = 723, name = "Prospect of Faith", giver = "Hammertoe Grez", where = "Badlands", x = 38, y = 11, mapID = 1418 },
+            { id = 724, name = "Prospect of Faith", giver = "Prospector Ryedol", where = "Badlands", x = 53, y = 44, mapID = 1418 },
+            { id = 725, name = "Passing Word of a Threat", giver = "Historian Karnik", where = "Ironforge", x = 78, y = 12, mapID = 1455 },
+            { id = 726, name = "Passing Word of a Threat", giver = "Advisor Belgrum", where = "Ironforge", x = 78, y = 10, mapID = 1455 },
+            { id = 762, name = "An Ambassador of Evil", giver = "Historian Karnik", where = "Ironforge", x = 78, y = 11, mapID = 1455 },
+            1139,
+        },
+        {
+            2198,
+            { id = 2199, name = "Lore for a Price", giver = "Talvash del Kissel", where = "Ironforge", x = 36, y = 4, mapID = 1455 },
+            2200,
+            2201,
+            2204,
+        },
+        {
+            { id = 707, name = "Ironband Wants You!", giver = "Prospector Stormpike", where = "Ironforge", x = 74, y = 12, mapID = 1455 },
+            { id = 738, name = "Find Agmond", giver = "Prospector Ironband", where = "Loch Modan", x = 66, y = 66, mapID = 1432 },
+            { id = 739, name = "Murdaloc", giver = "Battered Dwarven Skeleton", where = "Badlands", x = 51, y = 62, mapID = 1418 },
+            704,
+        },
+        {
+            { id = 2500, name = "Badlands Reagent Run", giver = "Ghak Healtouch", where = "Loch Modan", x = 37, y = 49, mapID = 1432 },
+            17,
+        },
+        {
+            { id = 2258, name = "Badlands Reagent Run", giver = "Jarkal Mossmeld", where = "Badlands", x = 2, y = 46, mapID = 1418 },
+            2202,
+        },
+        {
+            { id = 2283, name = "Necklace Recovery", giver = "Dran Droffers", where = "Orgrimmar", x = 59, y = 37, mapID = 1454 },
+            2284,
+        },
+    },
+}, of = {} }
+
+for dungeon, chains in pairs(ns.Chains.LISTS) do
+    local byID = {}
+    for _, q in ipairs(DUNGEON_QUESTS[dungeon]) do byID[q.id] = q end
+    for _, chain in ipairs(chains) do
+        for i, step in ipairs(chain) do
+            if type(step) == "number" then
+                chain[i] = byID[step]
+            else
+                step.between = true
+            end
+            ns.Chains.of[chain[i].id] = { chain = chain, index = i }
+        end
+    end
+end
+
+-- A step is done when a later one has been taken, whatever the game says:
+-- Forever does not flag every hand-in.
+function ns.Chains.Status(id)
+    local status = GetQuestStatus(id)
+    local at = ns.Chains.of[id]
+    if at and status == "not_picked_up" then
+        for i = at.index + 1, #at.chain do
+            if GetQuestStatus(at.chain[i].id) ~= "not_picked_up" then return "completed" end
+        end
+    end
+    return status
+end
+
+-- The step to take first, on the way to a quest you do not have yet; the
+-- quest itself when nothing stands before it. nil for one in no chain.
+function ns.Chains.Next(q)
+    local at = ns.Chains.of[q.id]
+    if not at then return nil end
+    for i = 1, at.index do
+        if ns.Chains.Status(at.chain[i].id) ~= "completed" then return at.chain[i] end
+    end
+    return q
+end
+
+function ns.Chains.Place(step)
+    local from = step.giver or step.drop or "?"
+    return step.where and (from .. ", " .. step.where) or from
+end
+
+-- Keeps each chain together, in order, where the first of its quests stood.
+function ns.Chains.Order(quests)
+    local listed, placed, out = {}, {}, {}
+    for _, q in ipairs(quests) do listed[q.id] = true end
+    for _, q in ipairs(quests) do
+        local at = ns.Chains.of[q.id]
+        if not at then
+            table.insert(out, q)
+        elseif not placed[at.chain] then
+            placed[at.chain] = true
+            for _, step in ipairs(at.chain) do
+                if listed[step.id] then table.insert(out, step) end
+            end
+        end
+    end
+    return out
+end
+
+-- The grey row for the steps between two of the dungeon's quests. It stands
+-- in for a quest on its row, so it carries the id of the last of them.
+function ns.Chains.Gap(steps)
+    local left, active = 0, nil
+    for _, step in ipairs(steps) do
+        local status = ns.Chains.Status(step.id)
+        if status ~= "completed" then left = left + 1 end
+        if status == "active" or status == "ready" then active = active or step end
+    end
+    if left == 0 then return nil end
+    local text
+    if active then
+        text = #steps > 1 and ("... %s, %d of %d left"):format(active.name, left, #steps) or ("... " .. active.name)
+    elseif left < #steps then
+        text = ("... %d of %d steps left"):format(left, #steps)
+    else
+        text = left == 1 and "... 1 step" or ("... %d steps"):format(left)
+    end
+    return { id = steps[#steps].id, gap = steps, name = text }
+end
+
+-- What the panel draws under a dungeon: its quests, with the grey rows
+-- between them and every row of a chain but its first set in.
+function ns.Chains.Rows(quests)
+    local listed, started, out = {}, {}, {}
+    for _, q in ipairs(quests) do listed[q.id] = true end
+    for _, q in ipairs(quests) do
+        local at = ns.Chains.of[q.id]
+        if at then
+            local steps = {}
+            local i = at.index - 1
+            while i >= 1 and not listed[at.chain[i].id] do
+                if at.chain[i].between then table.insert(steps, 1, at.chain[i]) end
+                i = i - 1
+            end
+            -- Two halves of one quest, as A Sign of Hope: one row will do.
+            local other = false
+            for _, step in ipairs(steps) do
+                if step.name ~= q.name then other = true end
+            end
+            local gap = other and ns.Chains.Gap(steps)
+            if gap then
+                table.insert(out, { quest = gap, indent = started[at.chain] })
+                started[at.chain] = true
+            end
+            table.insert(out, { quest = q, indent = started[at.chain] })
+            started[at.chain] = true
+        else
+            table.insert(out, { quest = q })
+        end
+    end
+    return out
+end
+
+-- The steps in the tooltip: a quest shows its whole chain, a grey row its own.
+function ns.Chains.AddLines(q)
+    local at = ns.Chains.of[q.id]
+    if not at then return end
+    local nextStep = ns.Chains.Next(q)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(q.gap and "Steps on the way:" or "Chain:", 0.8, 0.8, 0.8)
+    for _, step in ipairs(q.gap or at.chain) do
+        local status = ns.Chains.Status(step.id)
+        local c = STATUS_COLOR[status]
+        local label = status ~= "not_picked_up" and c.label or ""
+        if step == nextStep and status == "not_picked_up" then label = "next: " .. ns.Chains.Place(step) end
+        local shade = (status == "completed" and 0.5) or (step.id == q.id and not q.gap and 1) or 0.8
+        GameTooltip:AddDoubleLine("  " .. step.name, label, shade, shade, shade, c.r, c.g, c.b)
+    end
+    -- What stands in the way of a grey row may come before its own steps.
+    if q.gap and ns.Chains.of[nextStep.id].index < ns.Chains.of[q.gap[1].id].index then
+        GameTooltip:AddLine(("First: %s"):format(nextStep.name), 0.9, 0.9, 0.3, true)
+    end
+end
+
 -- The dungeon's quests minus the ones the filters hide, plus a count of each
 -- kind hidden -- the tooltip says which is which, and "hidden" with no reason
 -- given would just look like missing data.
@@ -1219,7 +1412,7 @@ local function QuestsFor(d)
     for _, q in ipairs(all) do
         if not ShouldShowQuest(q) then
             byFaction = byFaction + 1
-        elseif DungeonLevelGuideDB.hideCompleted and GetQuestStatus(q.id) == "completed" then
+        elseif DungeonLevelGuideDB.hideCompleted and ns.Chains.Status(q.id) == "completed" then
             byDone = byDone + 1
         else
             table.insert(out, q)
@@ -1229,7 +1422,7 @@ local function QuestsFor(d)
     local inside, outside = {}, {}
     for _, q in ipairs(out) do table.insert(q.outside and outside or inside, q) end
     for _, q in ipairs(outside) do table.insert(inside, q) end
-    return inside, byFaction, byDone
+    return ns.Chains.Order(inside), byFaction, byDone
 end
 
 -- ------------------------------------------------------------
@@ -1289,10 +1482,25 @@ local bg = frame:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints()
 bg:SetColorTexture(0, 0, 0, 0.75)
 
+-- The title bar has a background of its own, so it can be more see-through
+-- than the list: barAlpha, or as the list while that is not set.
+bg:ClearAllPoints()
+frame.barBg = frame:CreateTexture(nil, "BACKGROUND")
+
 local function ApplyBackground()
-    local r, g, b = 0, 0, 0
+    local db, r, g, b = DungeonLevelGuideDB or {}, 0, 0, 0
     if Styled() then r, g, b = RGB(Style().bg) end
-    bg:SetColorTexture(r, g, b, ((DungeonLevelGuideDB and DungeonLevelGuideDB.bgAlpha) or 0.75) * (Style().bgScale or 1))
+    local scale, list = Style().bgScale or 1, db.bgAlpha or 0.75
+    bg:SetColorTexture(r, g, b, list * scale)
+    if db.collapsed then bg:Hide() else bg:Show() end
+    -- A style that fills the bar with a colour of its own lets go of being
+    -- solid once the bar's opacity is set.
+    local fill = Style().bar
+    frame.barBg:SetColorTexture(r, g, b, (fill and db.barAlpha) and 0 or (db.barAlpha or list) * scale)
+    if fill and frame.barFill then
+        local fr, fg, fb = RGB(fill)
+        frame.barFill:SetColorTexture(fr, fg, fb, (db.barAlpha or 1) * scale)
+    end
 end
 
 local border = frame:CreateTexture(nil, "BORDER")
@@ -1307,6 +1515,9 @@ titleBar:SetPoint("TOPRIGHT")
 titleBar:SetHeight(24)
 titleBar:EnableMouse(true)
 titleBar:RegisterForDrag("LeftButton")
+frame.barBg:SetAllPoints(titleBar)
+bg:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT")
+bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
 
 local title = TrackFont(titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "heading")
 title:SetPoint("LEFT", 8, 0)
@@ -1442,6 +1653,7 @@ local outline = MakeEdges(frame, 3)
 
 local barFill = titleBar:CreateTexture(nil, "BACKGROUND")
 barFill:SetAllPoints()
+frame.barFill = barFill
 
 local accentLine = titleBar:CreateTexture(nil, "ARTWORK")
 accentLine:SetPoint("TOPLEFT")
@@ -1497,7 +1709,6 @@ local function ApplyStyle()
     PaintEdges(outline, style.outline)
 
     ShowIf(barFill, style.bar ~= nil)
-    if style.bar then barFill:SetColorTexture(RGB(style.bar)) end
     ShowIf(accentLine, style.accentLine ~= nil)
     if style.accentLine then accentLine:SetColorTexture(RGB(style.accentLine)) end
     ShowIf(divider, style.divider ~= nil)
@@ -1755,7 +1966,7 @@ end
 
 -- The label and dropdown on the options page, below `anchor`.
 function ns.Layouts.Controls(page, anchor)
-    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
     label:SetText("Take position and size from")
     local dropdown = ns.Layouts.Dropdown(page, ns.Layouts.Load)
@@ -2021,6 +2232,12 @@ local function GetOrCreateRow(index)
     row.guide = row:CreateTexture(nil, "ARTWORK")
     row.guide:SetWidth(1)
     row.guide:Hide()
+    row.hook = row:CreateTexture(nil, "ARTWORK")
+    row.hook:SetSize(1, math.floor(RowHeight() / 2))
+    row.hook:Hide()
+    row.hook.foot = row:CreateTexture(nil, "ARTWORK")
+    row.hook.foot:SetSize(7, 1)
+    row.hook.foot:Hide()
 
     -- The fold-out handle, on dungeon rows that have quests to show.
     row.toggle = CreateFrame("Button", nil, row)
@@ -2687,6 +2904,14 @@ end
 -- that is the chain's first quest, not this one -- walking to this one's giver
 -- would be a wasted trip.
 local function QuestPickupHint(q)
+    local step = ns.Chains.Next(q)
+    if step and step ~= q then
+        local taken = ns.Chains.Status(step.id) ~= "not_picked_up"
+        return taken and ("after %s, in your log"):format(step.name)
+            or ("first %s: %s"):format(step.name, ns.Chains.Place(step))
+    elseif step then
+        return ns.Chains.Place(q)
+    end
     local name, where, x, y = q.giver, q.where, q.x, q.y
     local prefix = ""
     if q.chain then
@@ -2715,8 +2940,16 @@ local function InsideText(q)
 end
 
 -- Where you go to pick the quest up, which for a chain quest is the chain's
--- first giver -- the same place QuestPickupHint names.
+-- first giver -- the same place QuestPickupHint names. The last value is the
+-- step that place belongs to, for a chain listed step by step.
 local function PickupLocation(q)
+    local step = ns.Chains.Next(q)
+    if step then
+        if (q.gap or step ~= q) and ns.Chains.Status(step.id) ~= "not_picked_up" then
+            return nil, nil, nil, nil, step
+        end
+        return step.mapID, step.x, step.y, step.giver or step.name, step
+    end
     if q.chain then
         return q.chainMapID, q.chainX, q.chainY, q.chainGiver or q.chain
     end
@@ -2979,7 +3212,7 @@ function ShowDungeonTooltip(row, d)
                 GameTooltip:AddLine(("... and %d more"):format(#quests - shown), 0.6, 0.6, 0.6)
                 break
             end
-            local c = STATUS_COLOR[GetQuestStatus(q.id)]
+            local c = STATUS_COLOR[ns.Chains.Status(q.id)]
             GameTooltip:AddDoubleLine((FACTION_TAG[q.faction] or "") .. q.name, c.label,
                 1, 1, 1, c.r, c.g, c.b)
             if c == STATUS_COLOR.not_picked_up then
@@ -3017,8 +3250,10 @@ function ShowQuestTooltip(row, q)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText((FACTION_TAG[q.faction] or "") .. q.name, 1, 1, 1)
 
-    local c = STATUS_COLOR[GetQuestStatus(q.id)]
-    GameTooltip:AddLine(c.label, c.r, c.g, c.b)
+    if not q.gap then
+        local c = STATUS_COLOR[ns.Chains.Status(q.id)]
+        GameTooltip:AddLine(c.label, c.r, c.g, c.b)
+    end
 
     if q.faction then
         GameTooltip:AddLine(q.faction == "A" and "Alliance only" or "Horde only", 0.7, 0.7, 0.7)
@@ -3027,7 +3262,8 @@ function ShowQuestTooltip(row, q)
         GameTooltip:AddLine("Done outside the dungeon.", 0.71, 0.55, 1)
     end
 
-    local where = QuestPickupHint(q)
+    local chained = ns.Chains.of[q.id] ~= nil
+    local where = not chained and QuestPickupHint(q) or nil
     if where then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(where, 0.8, 0.8, 0.8, true)
@@ -3040,7 +3276,9 @@ function ShowQuestTooltip(row, q)
 
     -- Where the chain's first quest is known by id, its status answers the
     -- question the hint raises: is that trip still ahead of me?
-    if q.chainID then
+    if chained then
+        ns.Chains.AddLines(q)
+    elseif q.chainID then
         local rootStatus = GetQuestStatus(q.chainID)
         if rootStatus == "completed" then
             GameTooltip:AddLine("The chain's first quest is already done.", 0.2, 1, 0.2)
@@ -3058,10 +3296,13 @@ function ShowQuestTooltip(row, q)
     end
 
     GameTooltip:AddLine(" ")
-    local mapID, x, y = PickupLocation(q)
+    local mapID, x, y, _, step = PickupLocation(q)
     if mapID and x and y then
-        GameTooltip:AddLine("Click to mark the pickup point on the map.", 0.5, 0.5, 0.5, true)
+        GameTooltip:AddLine((step and step.id ~= q.id) and ("Click to mark where %s is picked up."):format(step.name)
+            or "Click to mark the pickup point on the map.", 0.5, 0.5, 0.5, true)
         GameTooltip:AddLine("Right-click to remove the marker.", 0.5, 0.5, 0.5, true)
+    elseif step and step.id ~= q.id or q.gap then
+        GameTooltip:AddLine(("%s is in your log: finish it first."):format(step.name), 0.5, 0.5, 0.5, true)
     elseif q.inside then
         GameTooltip:AddLine(InsideText(q), 0.5, 0.5, 0.5, true)
     else
@@ -3108,6 +3349,8 @@ local function DrawDungeonRow(row, d)
     local expanded = DungeonLevelGuideDB.expanded[d.name]
     row.dot:Hide()
     row.guide:Hide()
+    row.hook:Hide()
+    row.hook.foot:Hide()
 
     local indent = 4
     if #QuestsFor(d) > 0 then
@@ -3173,7 +3416,7 @@ local function DrawDungeonRow(row, d)
     row:SetAlpha(1)
 end
 
-local function DrawQuestRow(row, q)
+local function DrawQuestRow(row, q, indent)
     row.quest, row.dungeon = q, nil
     row.toggle:Hide()
     row.meta:Hide()
@@ -3183,17 +3426,18 @@ local function DrawQuestRow(row, q)
     -- chain's first quest is done is a different question, and it stays in
     -- the tooltip -- a star that sometimes meant the chain root would stop
     -- meaning "you are on this one".
-    local status = GetQuestStatus(q.id)
+    local status = q.gap and "not_picked_up" or ns.Chains.Status(q.id)
     local style = Style()
     local r, g, b
     local left = 26
+    local shift = indent and 12 or 0
     if Styled() then
         r, g, b = RGB(style[STATUS_KEY[status]])
         if style.marker == "dot" then
             row.dot:ClearAllPoints()
-            row.dot:SetPoint("LEFT", 22, 0)
+            row.dot:SetPoint("LEFT", 22 + shift, 0)
             row.dot:SetColorTexture(r, g, b)
-            row.dot:Show()
+            ShowIf(row.dot, not q.gap)
             row.guide:Hide()
             left = 33
         else
@@ -3213,6 +3457,25 @@ local function DrawQuestRow(row, q)
         row.guide:Hide()
         row.hl:SetColorTexture(1, 1, 1, 0.12)
     end
+
+    -- The hook in front of a chain's later rows, drawn: the fonts do not have
+    -- the character for it.
+    if indent then
+        row.hook:ClearAllPoints()
+        row.hook:SetPoint("TOPLEFT", left - (left == 33 and 9 or -2), 0)
+        row.hook.foot:ClearAllPoints()
+        row.hook.foot:SetPoint("BOTTOMLEFT", row.hook, "BOTTOMLEFT", 0, 0)
+        local hr, hg, hb = 0.5, 0.5, 0.5
+        if Styled() then hr, hg, hb = RGB(style.faint) end
+        row.hook:SetColorTexture(hr, hg, hb)
+        row.hook.foot:SetColorTexture(hr, hg, hb)
+    end
+    ShowIf(row.hook, indent)
+    ShowIf(row.hook.foot, indent)
+    if q.gap then
+        if Styled() then r, g, b = RGB(style.faint) else r, g, b = 0.6, 0.6, 0.6 end
+    end
+    left = left + shift
 
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", left, 0)
@@ -3235,7 +3498,7 @@ local function DrawRows(entries, width)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
         if entry.quest then
-            DrawQuestRow(row, entry.quest)
+            DrawQuestRow(row, entry.quest, entry.indent)
         else
             DrawDungeonRow(row, entry.dungeon)
         end
@@ -3292,8 +3555,9 @@ function RefreshList(levelOverride)
     for _, d in ipairs(shown) do
         table.insert(entries, { dungeon = d })
         if DungeonLevelGuideDB.expanded[d.name] then
-            for _, q in ipairs(QuestsFor(d)) do
-                table.insert(entries, { quest = q, dungeon = d })
+            for _, entry in ipairs(ns.Chains.Rows(QuestsFor(d))) do
+                entry.dungeon = d
+                table.insert(entries, entry)
             end
         end
     end
@@ -3349,6 +3613,25 @@ local function SetBackgroundAlpha(percent)
     return percent
 end
 
+-- The title bar's own opacity; nil lets it follow the list's again.
+function ns.SetBarAlpha(percent)
+    DungeonLevelGuideDB.barAlpha = percent and math.max(0, math.min(100, math.floor(percent))) / 100 or nil
+    ApplyLook()
+end
+
+function ns.BarAlphaText()
+    local own = DungeonLevelGuideDB.barAlpha
+    return own and ("%d%% opaque"):format(math.floor(own * 100 + 0.5)) or "as the list"
+end
+
+-- /... baralpha <n>, or "list" to follow the list. False when it is neither.
+function ns.BarAlphaCommand(arg)
+    local n = tonumber(arg)
+    if not n and arg ~= "list" then return false end
+    ns.SetBarAlpha(n)
+    return true
+end
+
 local function SetRange(newRange)
     if newRange < 0 then newRange = 0 end
     if newRange > 15 then newRange = 15 end
@@ -3401,6 +3684,7 @@ local function RefreshPanel(panel)
     -- 5.4, which the test suite runs, throws on it.
     panel.alphaLabel:SetText(("Background: %d%% opaque"):format(
         math.floor((DungeonLevelGuideDB.bgAlpha or 0.75) * 100 + 0.5)))
+    panel.barAlphaLabel:SetText("Title bar: " .. ns.BarAlphaText())
 
     local mine = PlayerFaction()
     panel.factionLabel:SetText(("Hide the other faction's quests%s"):format(
@@ -3465,34 +3749,52 @@ local function Checkbox(panel, globalName, label, y, onClick)
     return box, text
 end
 
+-- A group's heading on the options page, with a line out to the edge. Returns
+-- where the group's first row goes. (Copied between the three addons.)
+function ns.OptionsHeading(page, y, text)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 14, y - 6)
+    label:SetText(text)
+    local line = page:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(1, 0.82, 0, 0.25)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", label, "RIGHT", 8, 0)
+    line:SetPoint("RIGHT", page, "RIGHT", -16, 0)
+    page.headings = page.headings or {}
+    table.insert(page.headings, label)
+    return y - 24
+end
+
 -- The checkboxes, steppers and status lines, into `panel`, starting `top`
 -- pixels down. `prefix` keeps the checkboxes' global names apart between
--- the two panels that carry them.
-local function BuildControls(panel, prefix, top)
-    panel.faction, panel.factionLabel = Checkbox(panel, prefix .. "FactionCheck",
-        "Hide the other faction's quests", top,
-        function(on) DungeonLevelGuideDB.hideOtherFaction = on end)
-
-    panel.done = Checkbox(panel, prefix .. "DoneCheck", "Hide quests you have already done", top - 26,
-        function(on) DungeonLevelGuideDB.hideCompleted = on end)
-
-    panel.lfgOnly = Checkbox(panel, prefix .. "LFGOnlyCheck", "Only what the Group Finder shows (untick to widen)",
-        top - 52, function(on) DungeonLevelGuideDB.lfgOnly = on end)
-
-    panel.openMap, panel.openMapLabel = Checkbox(panel, prefix .. "OpenMapCheck", "Open the map on a click (can cause blocked-action errors)",
-        top - 78, function(on) DungeonLevelGuideDB.openMap = on end)
-
-    panel.raid = Checkbox(panel, prefix .. "RaidCheck", "Hide the panel in a raid group", top - 104,
+-- the two panels that carry them; `withLayout` adds the position dropdown.
+local function BuildControls(panel, prefix, top, withLayout)
+    local y = ns.OptionsHeading(panel, top, "Panel")
+    panel.raid = Checkbox(panel, prefix .. "RaidCheck", "Hide the panel in a raid group", y,
         function(on)
             DungeonLevelGuideDB.hideInRaid = on
             ns.RaidHide.Apply()
         end)
+    panel.openMap, panel.openMapLabel = Checkbox(panel, prefix .. "OpenMapCheck",
+        "Open the map on a click (can cause blocked-action errors)", y - 24,
+        function(on) DungeonLevelGuideDB.openMap = on end)
 
-    -- Three identical rows: a label on the left, - and + on the right. The
+    y = ns.OptionsHeading(panel, y - 48, "Dungeons and quests")
+    panel.lfgOnly = Checkbox(panel, prefix .. "LFGOnlyCheck", "Only what the Group Finder shows (untick to widen)",
+        y, function(on) DungeonLevelGuideDB.lfgOnly = on end)
+    local rangeY = y - 30
+    panel.faction, panel.factionLabel = Checkbox(panel, prefix .. "FactionCheck",
+        "Hide the other faction's quests", y - 48,
+        function(on) DungeonLevelGuideDB.hideOtherFaction = on end)
+    panel.done = Checkbox(panel, prefix .. "DoneCheck", "Hide quests you have already done", y - 72,
+        function(on) DungeonLevelGuideDB.hideCompleted = on end)
+    y = y - 96
+
+    -- Identical rows: a label on the left, - and + on the right. The
     -- labels are deliberately NOT tracked for font size -- the options panel
     -- has a fixed height, so it must not grow with the setting it controls.
     local function Stepper(key, y, step, get, set)
-        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         label:SetPoint("TOPLEFT", 14, y)
         panel[key] = label
 
@@ -3515,25 +3817,34 @@ local function BuildControls(panel, prefix, top)
         end)
     end
 
-    Stepper("rangeLabel", top - 138, 1,
+    Stepper("rangeLabel", rangeY, 1,
         function() return DungeonLevelGuideDB.range or DEFAULT_RANGE end,
         SetRange)
-    Stepper("fontLabel", top - 162, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", top - 186, 5,
-        function() return (DungeonLevelGuideDB.bgAlpha or 0.75) * 100 end,
-        SetBackgroundAlpha)
 
-    local styleLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, top - 212)
+    y = ns.OptionsHeading(panel, y, "Look")
+    local styleLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    styleLabel:SetPoint("TOPLEFT", 14, y - 6)
     styleLabel:SetText("Style")
-    panel.styleDropdown = StyleDropdown(panel, 58, top - 207, function(name)
+    panel.styleDropdown = StyleDropdown(panel, 58, y - 1, function(name)
         SetStyle(name)
         RefreshGUI()
     end)
+    Stepper("fontLabel", y - 30, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", y - 54, 5,
+        function() return (DungeonLevelGuideDB.bgAlpha or 0.75) * 100 end,
+        SetBackgroundAlpha)
+    Stepper("barAlphaLabel", y - 78, 5,
+        function() return (DungeonLevelGuideDB.barAlpha or DungeonLevelGuideDB.bgAlpha or 0.75) * 100 end,
+        ns.SetBarAlpha)
+    y = y - 102
+    if withLayout then
+        ns.Layouts.Controls(panel, panel.barAlphaLabel)
+        y = y - 26
+    end
 
     -- Separate lines rather than one wrapping paragraph: the panel has a
     -- fixed height, so the text has to have a predictable one too.
-    local statusY = top - 242
+    local statusY = y - 6
     for _, key in ipairs({ "statusDungeons", "statusLFG", "statusQuests" }) do
         local line = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         line:SetPoint("TOPLEFT", 14, statusY)
@@ -3550,7 +3861,7 @@ end
 
 local function BuildGUI()
     gui = CreateFrame("Frame", "DungeonLevelGuideConfigFrame", UIParent)
-    gui:SetSize(340, 363)
+    gui:SetSize(340, 387)
     gui:SetPoint("CENTER")
     gui:SetMovable(true)
     gui:SetClampedToScreen(true)
@@ -3582,7 +3893,8 @@ local function BuildGUI()
     guiClose:SetPoint("TOPRIGHT", -2, -2)
     guiClose:SetScript("OnClick", function() gui:Hide() end)
 
-    BuildControls(gui, "DungeonLevelGuide", -30)
+    local bottom = BuildControls(gui, "DungeonLevelGuide", -26)
+    gui:SetHeight(28 - bottom)
 
     local hint = gui:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 14, 8)
@@ -3605,12 +3917,55 @@ end
 
 local settingsCategory
 
+-- The options page scrolls when it is taller than the window. The controls
+-- go on the returned body, and `build` returns how far down they reach.
+-- (Copied between the three addons.)
+function ns.OptionsScroll(page, name, build)
+    local scroll = CreateFrame("ScrollFrame", name, page, "UIPanelScrollFrameTemplate")
+    scroll.scrollBarHideable = true
+    scroll:SetPoint("TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+    local body = CreateFrame("Frame", nil, scroll)
+    body:Hide()
+    body:SetSize(600, 600)
+    scroll:SetScrollChild(body)
+    page.body = body
+    body:SetHeight(-build(body))
+
+    -- The open lists would be cut off at the scroll frame's edge, so they
+    -- belong to the page, and close when it scrolls.
+    local lists = { body.styleDropdown.list, body.layoutDropdown.list }
+    for _, list in ipairs(lists) do
+        list:SetParent(page)
+        list:SetFrameStrata("FULLSCREEN_DIALOG")
+    end
+    scroll:HookScript("OnVerticalScroll", function()
+        for _, list in ipairs(lists) do list:Hide() end
+    end)
+
+    local function Fit()
+        local width, height = scroll:GetWidth() or 0, scroll:GetHeight() or 0
+        if width > 0 then body:SetWidth(width) end
+        local bar = _G[name .. "ScrollBar"]
+        if bar then
+            if body:GetHeight() > height + 1 then bar:Show() else bar:Hide() end
+        end
+    end
+    scroll:HookScript("OnSizeChanged", Fit)
+    page:SetScript("OnShow", function() body:Show(); Fit() end)
+    page:SetScript("OnHide", function() body:Hide() end)
+    return body
+end
+
 local function BuildSettingsPage(page)
     local heading = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 16, -16)
     heading:SetText("Dungeon Level Guide")
+    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", heading, "RIGHT", 12, -1)
+    hint:SetText("Settings are saved per character.")
 
-    local statusBottom = BuildControls(page, "DungeonLevelGuideSettings", -48)
+    local statusBottom = BuildControls(page, "DungeonLevelGuideSettings", -40, true)
 
     local toggle = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     toggle:SetSize(160, 22)
@@ -3619,12 +3974,7 @@ local function BuildSettingsPage(page)
     toggle:SetScript("OnClick", function()
         if frame:IsShown() then frame:Hide() else frame:Show() end
     end)
-
-    local positionLabel = ns.Layouts.Controls(page, toggle)
-
-    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", positionLabel, "BOTTOMLEFT", 0, -18)
-    hint:SetText("Settings are saved per character.")
+    return statusBottom - 42
 end
 
 local function RegisterSettingsPage()
@@ -3636,8 +3986,8 @@ local function RegisterSettingsPage()
     page.name = "Dungeon Level Guide"
     -- Built now rather than in OnShow: creating the controls while the panel
     -- was showing the page froze the game with the Controller UI.
-    BuildSettingsPage(page)
-    page:SetScript("OnShow", function(self)
+    local body = ns.OptionsScroll(page, "DungeonLevelGuideSettingsScroll", BuildSettingsPage)
+    body:SetScript("OnShow", function(self)
         RefreshPanel(self)
     end)
 
@@ -4015,9 +4365,11 @@ end
 -- Clicking a quest marks the place you pick it up -- for a chain quest the
 -- chain's first giver, not this quest's own.
 function ns.OnQuestClicked(q)
-    local mapID, x, y, label = PickupLocation(q)
+    local mapID, x, y, label, step = PickupLocation(q)
     if not (mapID and x and y) then
-        if q.inside then
+        if step and (q.gap or step ~= q) then
+            print((PREFIX .. "%s is in your log: finish it first."):format(step.name))
+        elseif q.inside then
             local how = (q.fromObject and ", off an object")
                 or (q.fromDrop and ", off a mob drop") or ""
             print((PREFIX .. "%s is picked up inside the dungeon%s -- nothing to mark."):format(
@@ -4033,7 +4385,7 @@ function ns.OnQuestClicked(q)
     OpenMapAt(mapID)
     UpdatePin()
 
-    local where = q.chain and q.chainWhere or q.where
+    local where = (step and step.where) or (q.chain and q.chainWhere) or q.where
     print((PREFIX .. "marked %s%s (%d, %d) -- right-click the row to remove it."):format(
         label or q.name, where and (", " .. where) or "", x, y))
 end
@@ -4268,6 +4620,7 @@ function frame.Collapse.Apply()
     local db = DungeonLevelGuideDB
     if not db then return end
     frame.Collapse.Paint()
+    ApplyBackground()
     if not frame.Collapse.minHeight then
         local _, minHeight = Dock.Bounds(frame)
         frame.Collapse.minHeight = minHeight
@@ -4452,6 +4805,14 @@ SlashCmdList["DUNGEONLEVELGUIDE"] = function(msg)
                 MIN_FONT_SIZE, MAX_FONT_SIZE, FontSize()))
         end
 
+    elseif msg:match("^baralpha") then
+        if ns.BarAlphaCommand(msg:match("baralpha%s+(%w+)")) then
+            RefreshGUI()
+            print(PREFIX .. "title bar background: " .. ns.BarAlphaText() .. ".")
+        else
+            print(PREFIX .. "usage: /dlg baralpha <0-100>, or list to follow the list. Now: " .. ns.BarAlphaText() .. ".")
+        end
+
     elseif msg:match("^alpha") then
         local n = tonumber(msg:match("alpha%s+(%d+)"))
         if n then
@@ -4577,6 +4938,7 @@ SlashCmdList["DUNGEONLEVELGUIDE"] = function(msg)
         print("  /dlg copy         - reopen the last report in a window you can copy from")
         print("  /dlg font <n>     - text size, 6-24")
         print("  /dlg alpha <n>    - how opaque the background is, 0-100")
+        print("  /dlg baralpha <n> - the same for the title bar alone; list = as the list")
         print("  /dlg style <name> - blizzard, flat, warm, elvui, details, pfui or minimal")
         print("  /dlg layout       - what the panel measured the text to, if the top row looks wrong")
         print("  /dlg reset        - reset position and size")

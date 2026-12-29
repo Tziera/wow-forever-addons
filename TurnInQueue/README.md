@@ -65,6 +65,7 @@ character. Remove the old `PendingQuestXP` folder from `Interface/AddOns`.
 | `/tiq style <name>` | `warm`, `flat`, `blizzard`, `elvui`, `details`, `pfui` or `minimal` |
 | `/tiq font <n>` | Text size, 6–24 |
 | `/tiq alpha <n>` | Background opacity, 0–100 |
+| `/tiq baralpha <n>` | Background opacity of the title bar alone, 0–100; `list` makes it follow the list again |
 | `/tiq reset` | Put the panel back in its default position and size |
 | `/tiq position [name]` | Take the panel's position and size from another character on this account, by name or the start of one; without a name it lists them. The options page has the same as *Take position and size from*. Nothing is taken over unless you pick it. A character that took another's position is not offered to the others until you move or resize its panel yourself. |
 | `/tiq colors` | Compare the addon's difficulty colours with the client's |

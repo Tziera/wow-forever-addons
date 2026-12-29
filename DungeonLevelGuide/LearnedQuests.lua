@@ -32,6 +32,8 @@ ns.LEARNED_QUESTS = {
     [722] = { dungeon = "Uldaman", title = "Amulet of Secrets", level = 40, giver = "Hammertoe Grez", zone = "Badlands", mapID = 1418, x = 37.9, y = 10.5, side = "A" },
     [1139] = { dungeon = "Uldaman", confirmed = true, title = "The Lost Tablets of Will", level = 45, giver = "Advisor Belgrum", zone = "Ironforge", mapID = 1455, x = 76.9, y = 9.7, side = "A" },
     [1360] = { dungeon = "Uldaman", title = "Reclaimed Treasures", level = 43, giver = "Krom Stoutarm", zone = "Ironforge", mapID = 1455, x = 74.4, y = 10.2, side = "A" },
+    [2201] = { dungeon = "Uldaman", confirmed = true, title = "Find the Gems", level = 43, side = "A" },
+    [2204] = { dungeon = "Uldaman", confirmed = true, title = "Restoring the Necklace", level = 44, side = "A" },
     [2240] = { dungeon = "Uldaman", confirmed = true, title = "The Hidden Chamber", level = 40, side = "A" },
     [2278] = { dungeon = "Uldaman", confirmed = true, title = "The Platinum Discs" },
     [2418] = { dungeon = "Uldaman", title = "Power Stones", level = 36, giver = "Rigglefuzz", zone = "Badlands", mapID = 1418, x = 42.4, y = 52.7, side = "A" },

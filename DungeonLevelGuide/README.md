@@ -15,7 +15,11 @@ to the map and the Group Finder.
   shows the rest of the dungeons within your margin.
 - **Dungeon quests.** `+` in front of a dungeon expands its quests. The
   tooltip shows who gives each quest and where. For a quest in a chain, it
-  shows where the chain starts. Click a quest to put a pin on the map where
+  shows where the chain starts.
+  In Uldaman a chain is listed together, each step set in under the first.
+  Steps that have nothing to do with the dungeon share one grey row, such as
+  `... 5 steps`, that counts down and goes away once they are done. The
+  tooltip shows every step and the next one to take, and a click marks that. Click a quest to put a pin on the map where
   it is picked up. Right-click removes the pin. The colour shows each
   quest's status: not picked up, in your log, ready to hand in (blue), or
   handed in (grey and dimmed). The other faction's quests
@@ -69,6 +73,7 @@ to the map and the Group Finder.
 | `/dlg style <name>` | `warm`, `flat`, `blizzard`, `elvui`, `details`, `pfui` or `minimal` |
 | `/dlg font <n>` | Text size, 6–24 |
 | `/dlg alpha <n>` | Background opacity, 0–100 |
+| `/dlg baralpha <n>` | Background opacity of the title bar alone, 0–100; `list` makes it follow the list again |
 | `/dlg reset` | Put the panel back in its default position and size |
 | `/dlg position [name]` | Take the panel's position and size from another character on this account, by name or the start of one; without a name it lists them. The options page has the same as *Take position and size from*. Nothing is taken over unless you pick it. A character that took another's position is not offered to the others until you move or resize its panel yourself. |
 | `/dlg lfg` | Report what the client offers of the Group Finder API |

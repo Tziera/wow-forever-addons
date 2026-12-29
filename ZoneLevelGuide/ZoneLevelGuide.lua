@@ -472,6 +472,7 @@ local DEFAULTS = {
     hideOtherSide = true,       -- hide the other faction's own zones
     hideDone = false,           -- hide recorded quests you have handed in
     hideEmpty = false,          -- hide zones with no quest left to do
+    greyZones = "show",         -- zones above whose levels you are: "show", "group" (under Hidden) or "hide"
     hideHigh = false,           -- hide quests more than QUEST_WINDOW levels above you
     hideProfession = false,     -- hide quests for a profession you do not have
     hideAboveSkill = false,     -- hide profession quests above your skill (otherwise red, up to 10 above)
@@ -482,6 +483,7 @@ local DEFAULTS = {
     questCount = true,          -- quests in the log out of the most, in the title bar
     style = DEFAULT_STYLE,      -- one of STYLE_ORDER
     bgAlpha = 0.75,             -- 0 see-through, 1 solid
+    -- barAlpha, the title bar's own, is absent: the bar follows bgAlpha until set.
     fontSize = 12,              -- 6-24; nil follows the client
     size = { width = 260, height = 320 },
 }
@@ -613,16 +615,27 @@ Holiday.DATES = {
     ["Love is in the Air"] = { from = { 2, 7 }, to = { 2, 20 } },
 }
 
+-- The calendar counts months from the one it is turned to, which need not be
+-- this one: how many months ahead of that today is, and what it is turned to.
+function Holiday.MonthOffset(now)
+    if not (C_Calendar.GetMonthInfo and now.month and now.year) then return 0, "month unknown" end
+    local ok, turned = pcall(C_Calendar.GetMonthInfo, 0)
+    if not (ok and type(turned) == "table" and turned.month and turned.year) then return 0, "month unknown" end
+    return (now.year - turned.year) * 12 + now.month - turned.month, ("%d-%02d"):format(turned.year, turned.month)
+end
+
 function Holiday.FromCalendar(name)
     if not (C_Calendar and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent
         and C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime) then return nil, "no calendar" end
     local okNow, now = pcall(C_DateAndTime.GetCurrentCalendarTime)
     if not (okNow and now and now.monthDay) then return nil, "no date" end
-    local okNum, count = pcall(C_Calendar.GetNumDayEvents, 0, now.monthDay)
+    local offset, turned = Holiday.MonthOffset(now)
+    Holiday.turned = turned
+    local okNum, count = pcall(C_Calendar.GetNumDayEvents, offset, now.monthDay)
     if not (okNum and type(count) == "number") or count == 0 then return nil, "no events today" end
     local seen = {}
     for i = 1, count do
-        local ok, event = pcall(C_Calendar.GetDayEvent, 0, now.monthDay, i)
+        local ok, event = pcall(C_Calendar.GetDayEvent, offset, now.monthDay, i)
         if ok and type(event) == "table" and event.title then
             table.insert(seen, event.title)
             -- One name inside the other: "Winter Veil" is the Feast of Winter Veil.
@@ -630,7 +643,7 @@ function Holiday.FromCalendar(name)
             if title:find(wanted, 1, true) or wanted:find(title, 1, true) then
                 local text = event.title
                 if C_Calendar.GetHolidayInfo then
-                    local okInfo, info = pcall(C_Calendar.GetHolidayInfo, 0, now.monthDay, i)
+                    local okInfo, info = pcall(C_Calendar.GetHolidayInfo, offset, now.monthDay, i)
                     if okInfo and type(info) == "table" and type(info.description) == "string" then
                         text = text .. " " .. info.description
                     end
@@ -667,6 +680,7 @@ function Holiday.IsOn(name)
     if ZoneLevelGuideDB then
         ZoneLevelGuideDB.holidayCheck = ZoneLevelGuideDB.holidayCheck or {}
         ZoneLevelGuideDB.holidayCheck[name] = { on = on, source = source, calendar = seen, day = date("%Y-%m-%d"),
+            turned = Holiday.turned,
             text = on and Holiday.texts[name] or nil }
     end
     return on
@@ -1699,19 +1713,36 @@ function Chains.BreadcrumbSpent(q, id)
     return target and Chains.Instead(target, q.leadsTo) or nil
 end
 
+-- The quests in `during`, one or a list in the order they come, and whether
+-- one of them is in your log; true when there is no such condition.
+function Chains.Durings(q)
+    return type(q.during) == "table" and q.during or { q.during }
+end
+
+function Chains.DuringNow(q)
+    if q.during == nil then return true end
+    for _, id in ipairs(Chains.Durings(q)) do
+        if QuestStatus(id) == "active" then return true end
+    end
+    return false
+end
+
 -- Never to be taken again: the other of an either-or is done, the quest it
 -- can only be done during is, or a breadcrumb's target is taken. The "hide
 -- handed in" filter counts it as done.
 local function ClosedForGood(q, id)
     if Chains.Instead(q, id) then return true end
     if Chains.BreadcrumbSpent(q, id) then return true end
-    return q.during ~= nil and QuestStatus(q.during) == "done"
+    local durings = Chains.Durings(q)
+    return #durings > 0 and not Chains.DuringNow(q) and QuestStatus(durings[#durings]) == "done"
 end
 
 -- A book: handed straight in, and not again and again. It is found somewhere
--- else, so its level says nothing about the zone it is handed in to.
+-- else, so its level says nothing about the zone it is handed in to. A
+-- holiday's present or a step in a chain can be handed in the same way, but
+-- is no book.
 local function IsBook(q)
-    return q.handIn == true and not q.repeatable
+    return q.handIn == true and not q.repeatable and not q.holiday and not q.after and not q.needsQuest
 end
 
 function Chains.IsEditor()
@@ -1734,6 +1765,7 @@ function Chains.UnmetNeed(q, id)
         end
         return nil
     end
+    if q.during ~= nil and Chains.DuringNow(q) then return nil end
     local need = ns.QUESTIE_NEEDS and ns.QUESTIE_NEEDS[id]
     if not need then return nil end
     if need.any then
@@ -1752,7 +1784,8 @@ end
 
 -- The recorded quests for a zone, lowest level first, minus the ones the
 -- filters hide, and how many were hidden. Grey quests follow the minimap's
--- "Low Level Quests" box, as they do on the map, except one in your log.
+-- "Low Level Quests" box, as they do on the map, except one in your log and
+-- a holiday's: those are only there for a few weeks.
 local function QuestsIn(zoneName, window, level)
     local mine = PlayerSide()
     local playerLevel = level or (UnitLevel and UnitLevel("player")) or 1
@@ -1787,7 +1820,7 @@ local function QuestsIn(zoneName, window, level)
             elseif (ZoneLevelGuideDB.hideChainSteps or not Chains.Helps())
                 and QuestStatus(id) == "open" and Chains.UnmetNeed(q, id) then
                 hidden = hidden + 1
-            elseif hideLow and q.level and not Holiday.NoLevel(q) and QuestBucket(q.level, playerLevel) == "trivial"
+            elseif hideLow and q.level and not q.holiday and QuestBucket(q.level, playerLevel) == "trivial"
                 and QuestStatus(id) ~= "active" then
                 hidden = hidden + 1
             else
@@ -1864,10 +1897,25 @@ end
 local bg = frame:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints()
 
+-- The title bar has a background of its own, so it can be more see-through
+-- than the list: barAlpha, or as the list while that is not set.
+bg:ClearAllPoints()
+frame.barBg = frame:CreateTexture(nil, "BACKGROUND")
+
 local function ApplyBackground()
-    local r, g, b = 0, 0, 0
+    local db, r, g, b = ZoneLevelGuideDB or {}, 0, 0, 0
     if Styled() then r, g, b = RGB(Style().bg) end
-    bg:SetColorTexture(r, g, b, ((ZoneLevelGuideDB and ZoneLevelGuideDB.bgAlpha) or 0.75) * (Style().bgScale or 1))
+    local scale, list = Style().bgScale or 1, db.bgAlpha or 0.75
+    bg:SetColorTexture(r, g, b, list * scale)
+    if db.collapsed then bg:Hide() else bg:Show() end
+    -- A style that fills the bar with a colour of its own lets go of being
+    -- solid once the bar's opacity is set.
+    local fill = Style().bar
+    frame.barBg:SetColorTexture(r, g, b, (fill and db.barAlpha) and 0 or (db.barAlpha or list) * scale)
+    if fill and frame.barFill then
+        local fr, fg, fb = RGB(fill)
+        frame.barFill:SetColorTexture(fr, fg, fb, (db.barAlpha or 1) * scale)
+    end
 end
 
 local border = frame:CreateTexture(nil, "BORDER")
@@ -1881,6 +1929,9 @@ titleBar:SetPoint("TOPRIGHT")
 titleBar:SetHeight(24)
 titleBar:EnableMouse(true)
 titleBar:RegisterForDrag("LeftButton")
+frame.barBg:SetAllPoints(titleBar)
+bg:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT")
+bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
 
 local title = TrackFont(titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "heading")
 title:SetPoint("LEFT", 8, 0)
@@ -1964,6 +2015,7 @@ local outline = MakeEdges(frame, 3)
 
 local barFill = titleBar:CreateTexture(nil, "BACKGROUND")
 barFill:SetAllPoints()
+frame.barFill = barFill
 
 local accentLine = titleBar:CreateTexture(nil, "ARTWORK")
 accentLine:SetPoint("TOPLEFT")
@@ -2150,7 +2202,6 @@ local function ApplyStyle()
     PaintEdges(edges, style.edge)
     PaintEdges(outline, style.outline)
     ShowIf(barFill, style.bar ~= nil)
-    if style.bar then barFill:SetColorTexture(RGB(style.bar)) end
     ShowIf(accentLine, style.accentLine ~= nil)
     if style.accentLine then accentLine:SetColorTexture(RGB(style.accentLine)) end
     ShowIf(divider, style.divider ~= nil)
@@ -2448,7 +2499,7 @@ end
 
 -- The label and dropdown on the options page, below `anchor`.
 function ns.Layouts.Controls(page, anchor)
-    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
     label:SetText("Take position and size from")
     local dropdown = ns.Layouts.Dropdown(page, ns.Layouts.Load)
@@ -2778,6 +2829,13 @@ local SIDE_NAME = { A = "Alliance", H = "Horde" }
 local function ShowZoneTooltip(row, zone)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText(zone.name, 1, 1, 1)
+    if zone.zones then
+        GameTooltip:AddLine(("%d grey zone%s, whose levels you are above"):format(#zone.zones,
+            #zone.zones == 1 and "" or "s"), 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Click to open or close the list.", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+        return
+    end
     if zone.gathered then
         local quests = QuestsIn(zone.name, zone.window)
         local open = 0
@@ -2993,9 +3051,14 @@ local function ShowQuestTooltip(row, q)
         GameTooltip:AddLine("Repeatable: it can be handed in again and again.", 0.6, 0.8, 1, true)
     end
     if q.during then
-        local other = AllQuests()[q.during]
-        local otherTitle = (other and other.title) or ("quest " .. q.during)
-        local open = QuestStatus(q.during) == "active"
+        local titles = {}
+        for _, id in ipairs(Chains.Durings(q)) do
+            local other = AllQuests()[id]
+            table.insert(titles, (other and other.title) or ("quest " .. id))
+        end
+        local otherTitle = table.remove(titles)
+        if #titles > 0 then otherTitle = table.concat(titles, ", ") .. " or " .. otherTitle end
+        local open = Chains.DuringNow(q)
         GameTooltip:AddLine(("Only while %s is in your quest log."):format(otherTitle),
             open and 1 or 0.6, open and 0.5 or 0.6, open and 0.25 or 0.6, true)
     end
@@ -3281,7 +3344,7 @@ local function DrawZoneRow(row, zone, level)
     local style = Style()
     local styled = Styled()
     local expanded = ZoneLevelGuideDB.expanded[zone.name]
-    local quests = QuestsIn(zone.name, zone.window, level)
+    local quests = zone.zones or QuestsIn(zone.name, zone.window, level)
     row.guide:Hide()
 
     local indent = 4
@@ -3336,6 +3399,8 @@ local function DrawZoneRow(row, zone, level)
         if color then row.text:SetTextColor(color.r, color.g, color.b) else row.text:SetTextColor(1, 1, 1) end
     elseif zone.profession then
         row.text:SetTextColor(0.8, 0.8, 0.8)
+    elseif zone.zones then
+        row.text:SetTextColor(BucketColor("trivial"))
     else
         row.text:SetTextColor(BucketColor(ZoneBucket(zone, level)))
     end
@@ -3365,7 +3430,7 @@ local function DrawQuestRow(row, q, level, under)
 
     local status = QuestStatus(q.id)
     local closed = Chains.Instead(q, q.id)
-        or (q.during and QuestStatus(q.during) ~= "active")
+        or not Chains.DuringNow(q)
         or Chains.BreadcrumbSpent(q, q.id)
     -- A quest without a level (a book hand-in, whose danger depends on where
     -- the book is found) shows no bracket rather than a question mark.
@@ -3419,6 +3484,45 @@ local function DrawQuestRow(row, q, level, under)
         row.text:SetTextColor(1, 1, 1)
     end
     row:SetAlpha((status == "done" or closed or Skills.Lacks(q)) and DONE_ALPHA or 1)
+end
+
+-- Grey zones, those whose levels you are above, cities by their open quests:
+-- listed as the rest, gathered under a "Hidden" row at the bottom, or left
+-- out. A quest in your log does not keep one in the list: with no margin,
+-- that is the only reason a grey zone is there at all. On ns: the main chunk
+-- is near 200 locals.
+ns.Grey = {
+    ORDER = { "show", "group", "hide" },
+    LABEL = { show = "Shown", group = "Under Hidden", hide = "Not listed" },
+}
+
+function ns.Grey.Mode()
+    local mode = ZoneLevelGuideDB and ZoneLevelGuideDB.greyZones
+    return ns.Grey.LABEL[mode] and mode or "show"
+end
+
+-- Without a mode, the next one in turn.
+function ns.Grey.Set(mode)
+    if not mode then
+        for i, name in ipairs(ns.Grey.ORDER) do
+            if name == ns.Grey.Mode() then mode = ns.Grey.ORDER[i % #ns.Grey.ORDER + 1] break end
+        end
+    end
+    ZoneLevelGuideDB.greyZones = mode
+    RefreshList()
+end
+
+-- Takes the grey zones out of `shown`, and returns them.
+function ns.Grey.TakeOut(shown, level)
+    local out = {}
+    if ns.Grey.Mode() == "show" then return out end
+    for i = #shown, 1, -1 do
+        local zone = shown[i]
+        if ZoneBucket(zone, level) == "trivial" then
+            table.insert(out, 1, table.remove(shown, i))
+        end
+    end
+    return out
 end
 
 -- The zones the panel shows: in range (with the margin), and not the other
@@ -3525,6 +3629,8 @@ local function ShownZones(level)
         end
     end
 
+    local grey = ns.Grey.TakeOut(shown, level)
+
     -- Your professions' quests from every zone, at the bottom while one of
     -- them is open in your level window; the secondary skills share a group.
     local groups, groupNames = {}, {}
@@ -3578,6 +3684,10 @@ local function ShownZones(level)
             end
         end
     end
+
+    if #grey > 0 and ns.Grey.Mode() == "group" then
+        table.insert(shown, { name = "Hidden", gathered = true, zones = grey })
+    end
     return shown
 end
 
@@ -3596,9 +3706,11 @@ function RefreshList(levelOverride)
     local query = frame.Search.Query()
     local zones = not query and ShownZones(level) or nil
     local entries = query and frame.Search.Entries(query, level) or {}
-    for _, zone in ipairs(zones or {}) do
+    local function AddZone(zone)
         table.insert(entries, { zone = zone })
-        if ZoneLevelGuideDB.expanded[zone.name] then
+        if zone.zones and ZoneLevelGuideDB.expanded[zone.name] then
+            for _, inner in ipairs(zone.zones) do AddZone(inner) end
+        elseif ZoneLevelGuideDB.expanded[zone.name] then
             local quests = QuestsIn(zone.name, zone.window, level)
             -- A holiday's quests side by side with others in the same zone.
             if zone.holiday then
@@ -3613,6 +3725,7 @@ function RefreshList(levelOverride)
             end
         end
     end
+    for _, zone in ipairs(zones or {}) do AddZone(zone) end
 
     if query then
         emptyText:SetText(("No quest matches \"%s\"."):format(query))
@@ -3682,6 +3795,25 @@ local function SetBackgroundAlpha(percent)
     ZoneLevelGuideDB.bgAlpha = percent / 100
     ApplyLook()
     return percent
+end
+
+-- The title bar's own opacity; nil lets it follow the list's again.
+function ns.SetBarAlpha(percent)
+    ZoneLevelGuideDB.barAlpha = percent and math.max(0, math.min(100, math.floor(percent))) / 100 or nil
+    ApplyLook()
+end
+
+function ns.BarAlphaText()
+    local own = ZoneLevelGuideDB.barAlpha
+    return own and ("%d%% opaque"):format(math.floor(own * 100 + 0.5)) or "as the list"
+end
+
+-- /... baralpha <n>, or "list" to follow the list. False when it is neither.
+function ns.BarAlphaCommand(arg)
+    local n = tonumber(arg)
+    if not n and arg ~= "list" then return false end
+    ns.SetBarAlpha(n)
+    return true
 end
 
 local function Close()
@@ -3920,6 +4052,7 @@ function frame.Collapse.Apply()
     local db = ZoneLevelGuideDB
     if not db then return end
     frame.Collapse.Paint()
+    ApplyBackground()
     if not frame.Collapse.minHeight then
         local _, minHeight = Dock.Bounds(frame)
         frame.Collapse.minHeight = minHeight
@@ -3965,13 +4098,73 @@ frame:SetScript("OnSizeChanged", function() RefreshList() end)
 
 local settingsCategory
 
+-- A group's heading on the options page, with a line out to the edge. Returns
+-- where the group's first row goes. (Copied between the three addons.)
+function ns.OptionsHeading(page, y, text)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 14, y - 6)
+    label:SetText(text)
+    local line = page:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(1, 0.82, 0, 0.25)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", label, "RIGHT", 8, 0)
+    line:SetPoint("RIGHT", page, "RIGHT", -16, 0)
+    page.headings = page.headings or {}
+    table.insert(page.headings, label)
+    return y - 24
+end
+
+-- The options page scrolls when it is taller than the window. The controls
+-- go on the returned body, and `build` returns how far down they reach.
+-- (Copied between the three addons.)
+function ns.OptionsScroll(page, name, build)
+    local scroll = CreateFrame("ScrollFrame", name, page, "UIPanelScrollFrameTemplate")
+    scroll.scrollBarHideable = true
+    scroll:SetPoint("TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+    local body = CreateFrame("Frame", nil, scroll)
+    body:Hide()
+    body:SetSize(600, 600)
+    scroll:SetScrollChild(body)
+    page.body = body
+    body:SetHeight(-build(body))
+
+    -- The open lists would be cut off at the scroll frame's edge, so they
+    -- belong to the page, and close when it scrolls.
+    local lists = { body.styleDropdown.list, body.layoutDropdown.list }
+    for _, list in ipairs(lists) do
+        list:SetParent(page)
+        list:SetFrameStrata("FULLSCREEN_DIALOG")
+    end
+    scroll:HookScript("OnVerticalScroll", function()
+        for _, list in ipairs(lists) do list:Hide() end
+    end)
+
+    local function Fit()
+        local width, height = scroll:GetWidth() or 0, scroll:GetHeight() or 0
+        if width > 0 then body:SetWidth(width) end
+        local bar = _G[name .. "ScrollBar"]
+        if bar then
+            if body:GetHeight() > height + 1 then bar:Show() else bar:Hide() end
+        end
+    end
+    scroll:HookScript("OnSizeChanged", Fit)
+    page:SetScript("OnShow", function() body:Show(); Fit() end)
+    page:SetScript("OnHide", function() body:Hide() end)
+    return body
+end
+
 local function BuildSettingsPage(page)
     local heading = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 16, -16)
     heading:SetText("Zone Level Guide")
+    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", heading, "RIGHT", 12, -1)
+    hint:SetText("Settings are saved per character.")
 
     local boxes = {}
-    local function Checkbox(key, label, y)
+    local y = -40
+    local function Checkbox(key, label)
         local box = CreateFrame("CheckButton", "ZoneLevelGuideSettings" .. key .. "Check", page,
             "UICheckButtonTemplate")
         box:SetPoint("TOPLEFT", 10, y)
@@ -3989,37 +4182,35 @@ local function BuildSettingsPage(page)
         boxes[key] = box
         page[key] = box
         page[key .. "Label"] = text
+        y = y - 23
     end
 
-    Checkbox("shown", "Show the zone list", -48)
-    Checkbox("hideOtherSide", "Hide the other faction's own zones and quests", -74)
-    Checkbox("hideDone", "Hide recorded quests you have handed in", -100)
-    Checkbox("hideEmpty", "Hide zones with no quests left for you", -126)
-    Checkbox("hideHigh", "Hide quests more than 5 levels above you", -152)
-    Checkbox("hideProfession", "Hide quests for professions you don't have", -178)
-    Checkbox("hideAboveSkill", "Hide profession quests above your skill (otherwise red, up to 10 above)", -204)
-    Checkbox("hideChainSteps", "Hide chain steps until the quest before is done (always, without chain help)", -230)
-    Checkbox("chainHelp", "Help find quest chains: show every quest, and mark ones that may follow another", -256)
-    Checkbox("openMap", "Open the map when you click a zone or quest (can cause blocked-action errors)", -282)
-    Checkbox("hideInRaid", "Hide the zone list in a raid group", -308)
-    Checkbox("questCount", "Show how many quests are in your log (12/40) in the title bar", -334)
+    y = ns.OptionsHeading(page, y, "Panel")
+    Checkbox("shown", "Show the zone list")
+    Checkbox("hideInRaid", "Hide the zone list in a raid group")
+    Checkbox("questCount", "Show how many quests are in your log (12/40) in the title bar")
+    Checkbox("openMap", "Open the map when you click a zone or quest (can cause blocked-action errors)")
 
-    local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, -372)
-    styleLabel:SetText("Style")
-    page.styleDropdown = StyleDropdown(page, 58, -367, function(name)
-        SetStyle(name)
-        page.refresh()
-    end)
+    y = ns.OptionsHeading(page, y, "Quests")
+    Checkbox("hideOtherSide", "Hide the other faction's own zones and quests")
+    Checkbox("hideDone", "Hide recorded quests you have handed in")
+    Checkbox("hideHigh", "Hide quests more than 5 levels above you")
+    Checkbox("hideProfession", "Hide quests for professions you don't have")
+    Checkbox("hideAboveSkill", "Hide profession quests above your skill (otherwise red, up to 10 above)")
 
-    local function Stepper(key, y, step, get, set)
-        local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        label:SetPoint("TOPLEFT", 14, y)
+    y = ns.OptionsHeading(page, y, "Quest chains")
+    Checkbox("hideChainSteps", "Hide chain steps until the quest before is done (always, without chain help)")
+    Checkbox("chainHelp", "Help find quest chains: show every quest, and mark ones that may follow another")
+
+    -- `x` is where the row starts: the look has two columns.
+    local function Stepper(key, x, top, step, get, set)
+        local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", x, top)
         page[key] = label
         local minus = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
         minus:SetSize(24, 20)
         minus:SetText("-")
-        minus:SetPoint("TOPLEFT", 200, y + 5)
+        minus:SetPoint("TOPLEFT", x + 186, top + 5)
         minus:SetScript("OnClick", function() set(get() - step); page.refresh() end)
         local plus = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
         plus:SetSize(24, 20)
@@ -4028,16 +4219,32 @@ local function BuildSettingsPage(page)
         plus:SetScript("OnClick", function() set(get() + step); page.refresh() end)
     end
 
-    Stepper("rangeLabel", -402, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
-    Stepper("fontLabel", -426, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", -450, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
+    y = ns.OptionsHeading(page, y, "Zones")
+    Checkbox("hideEmpty", "Hide zones with no quests left for you")
+    Stepper("rangeLabel", 14, y - 6, 1, function() return ZoneLevelGuideDB.range or DEFAULT_RANGE end, SetRange)
+    page.greyLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    page.greyLabel:SetPoint("TOPLEFT", 14, y - 30)
+    page.greyLabel:SetText("Grey zones (you are above their levels)")
+    page.greyButton = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    page.greyButton:SetSize(170, 20)
+    page.greyButton:SetPoint("LEFT", page.greyLabel, "RIGHT", 10, 0)
+    page.greyButton:SetScript("OnClick", function() ns.Grey.Set(); page.refresh() end)
+    y = y - 50
+
+    y = ns.OptionsHeading(page, y, "Look")
+    local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    styleLabel:SetPoint("TOPLEFT", 14, y - 6)
+    styleLabel:SetText("Style")
+    page.styleDropdown = StyleDropdown(page, 58, y - 1, function(name)
+        SetStyle(name)
+        page.refresh()
+    end)
+    Stepper("fontLabel", 14, y - 30, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", 310, y - 6, 5, function() return (ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
-
-    local positionLabel = ns.Layouts.Controls(page, page.alphaLabel)
-
-    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", positionLabel, "BOTTOMLEFT", 0, -18)
-    hint:SetText("Settings are saved per character.")
+    Stepper("barAlphaLabel", 310, y - 30, 5,
+        function() return (ZoneLevelGuideDB.barAlpha or ZoneLevelGuideDB.bgAlpha or 0.75) * 100 end, ns.SetBarAlpha)
+    ns.Layouts.Controls(page, page.fontLabel)
 
     function page.refresh()
         for key, box in pairs(boxes) do box:SetChecked(ZoneLevelGuideDB[key] and true or false) end
@@ -4051,12 +4258,15 @@ local function BuildSettingsPage(page)
             or "Open the map when you click a zone or quest (can cause blocked-action errors)")
         page.openMapLabel:SetTextColor(controller and 0.5 or 1, controller and 0.5 or 1, controller and 0.5 or 1)
         page.styleDropdown.Refresh(ZoneLevelGuideDB.style)
+        page.greyButton:SetText(ns.Grey.LABEL[ns.Grey.Mode()])
         page.rangeLabel:SetText(("Levels beyond a zone's range: %d"):format(
             ZoneLevelGuideDB.range or DEFAULT_RANGE))
         page.fontLabel:SetText(("Text size: %d"):format(FontSize()))
         page.alphaLabel:SetText(("Background: %d%% opaque"):format(
             math.floor((ZoneLevelGuideDB.bgAlpha or 0.75) * 100 + 0.5)))
+        page.barAlphaLabel:SetText("Title bar: " .. ns.BarAlphaText())
     end
+    return y - 80
 end
 
 local function RegisterSettingsPage()
@@ -4068,8 +4278,8 @@ local function RegisterSettingsPage()
     page.name = "Zone Level Guide"
     -- Built now rather than in OnShow: creating the controls while the panel
     -- was showing the page froze the game with the Controller UI.
-    BuildSettingsPage(page)
-    page:SetScript("OnShow", function(self)
+    local body = ns.OptionsScroll(page, "ZoneLevelGuideSettingsScroll", BuildSettingsPage)
+    body:SetScript("OnShow", function(self)
         self.refresh()
     end)
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
@@ -4301,6 +4511,11 @@ SlashCmdList["ZONELEVELGUIDE"] = function(input)
         print((PREFIX .. "font size %d."):format(SetFontSize(tonumber(arg))))
     elseif cmd == "alpha" and tonumber(arg) then
         print((PREFIX .. "background %d%% opaque."):format(SetBackgroundAlpha(tonumber(arg))))
+    elseif cmd == "baralpha" and ns.BarAlphaCommand(arg) then
+        print(PREFIX .. "title bar background: " .. ns.BarAlphaText() .. ".")
+    elseif cmd == "grey" and (arg == "" or ns.Grey.LABEL[arg]) then
+        ns.Grey.Set(arg ~= "" and arg or nil)
+        print(PREFIX .. "grey zones: " .. ns.Grey.LABEL[ns.Grey.Mode()] .. ".")
     elseif cmd == "quests" then
         QuestReport()
     elseif cmd == "after" then
@@ -4347,6 +4562,7 @@ SlashCmdList["ZONELEVELGUIDE"] = function(input)
         print("  /zlg faction      - show or hide the other faction's own zones")
         print("  /zlg done         - show or hide recorded quests you have handed in")
         print("  /zlg empty        - show or hide zones with no quests left for you")
+        print("  /zlg grey <mode>  - zones whose levels you are above: show, group (under Hidden) or hide")
         print("  /zlg map          - open the map on a click, or only set the pin")
         print("  /zlg high         - show or hide quests more than 5 levels above you")
         print("  /zlg profession   - show or hide quests for professions you don't have")
@@ -4358,6 +4574,7 @@ SlashCmdList["ZONELEVELGUIDE"] = function(input)
         print("  /zlg style <name> - blizzard, flat, warm, elvui, details, pfui or minimal")
         print("  /zlg font <n>     - text size, 6-24")
         print("  /zlg alpha <n>    - how opaque the background is, 0-100")
+        print("  /zlg baralpha <n> - the same for the title bar alone; list = as the list")
         print("  /zlg reset        - reset position and size")
     end
 end

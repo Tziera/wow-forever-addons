@@ -100,7 +100,11 @@ quests that start in each zone: where, from whom, and at what level.
   have (otherwise they fade), and `/zlg steps` shows only the next step of
   each chain even with chain help on: a later step stays hidden until the one before it is handed in. If "Low-Level Quests" is unticked in the minimap's
   tracking menu, grey quests are hidden too, just like on the map, except
-  the ones in your quest log.
+  the ones in your quest log and a holiday's.
+- **Grey zones**, those whose levels you are above, can be gathered under a
+  *Hidden* row at the bottom, folded until you click it, or left out
+  altogether: `/zlg grey`, or the button in the options. This goes
+  for a zone with a quest in your log too.
 - **Hidden in a raid group**, if you tick it in the options (off by
   default). The list comes back as it was when you leave the raid.
 - **Quests in your log** out of the most it holds, such as `12/40`, at the
@@ -122,6 +126,7 @@ quests that start in each zone: where, from whom, and at what level.
 | `/zlg faction` | Show/hide the other faction's zones |
 | `/zlg done` | Show/hide quests you have handed in |
 | `/zlg empty` | Show/hide zones with no quests left for you |
+| `/zlg grey show\|group\|hide` | Zones whose levels you are above: list them as usual (default), gather them under a *Hidden* row at the bottom, or leave them out. This goes for a zone with a quest in your log too. |
 | `/zlg map` | Open the map on a click, or only set the pin (default) |
 | `/zlg high` | Show/hide quests more than 5 levels above you |
 | `/zlg profession` | Show/hide quests for professions you don't have |
@@ -133,6 +138,7 @@ quests that start in each zone: where, from whom, and at what level.
 | `/zlg needs [id] <text>` | Note what a quest requires, e.g. an item |
 | `/zlg style <name>` | `warm`, `flat`, `blizzard`, `elvui`, `details`, `pfui` or `minimal` |
 | `/zlg font <n>` / `/zlg alpha <n>` | Text size and background opacity |
+| `/zlg baralpha <n>` | Background opacity of the title bar alone, 0–100; `list` makes it follow the list again |
 | `/zlg reset` | Put the panel back in its default position and size |
 | `/zlg position [name]` | Take the panel's position and size from another character on this account, by name or the start of one; without a name it lists them. The options page has the same as *Take position and size from*. Nothing is taken over unless you pick it. A character that took another's position is not offered to the others until you move or resize its panel yourself. |
 

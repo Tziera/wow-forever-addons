@@ -423,6 +423,7 @@ local DEFAULTS = {
     showLater = true,   -- parked quests sink to the bottom; false hides them
     openMap = false,    -- a click opens the quest log; off, it only tracks the quest
     bgAlpha = 0.75,     -- 0 see-through, 1 solid
+    -- barAlpha, the title bar's own, is absent: the bar follows bgAlpha until set.
     fontSize = 12,      -- 6-24, the size DungeonLevelGuide shows; nil follows the client
     compact = false,    -- the XP line moves onto Blizzard's XP bar
     hideInRaid = false, -- hide the panel, and the compact text, in a raid group
@@ -771,10 +772,25 @@ local bg = frame:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints()
 bg:SetColorTexture(0, 0, 0, 0.75)
 
+-- The title bar has a background of its own, so it can be more see-through
+-- than the list: barAlpha, or as the list while that is not set.
+bg:ClearAllPoints()
+frame.barBg = frame:CreateTexture(nil, "BACKGROUND")
+
 local function ApplyBackground()
-    local r, g, b = 0, 0, 0
+    local db, r, g, b = TurnInQueueDB or {}, 0, 0, 0
     if Styled() then r, g, b = RGB(Style().bg) end
-    bg:SetColorTexture(r, g, b, ((TurnInQueueDB and TurnInQueueDB.bgAlpha) or 0.75) * (Style().bgScale or 1))
+    local scale, list = Style().bgScale or 1, db.bgAlpha or 0.75
+    bg:SetColorTexture(r, g, b, list * scale)
+    if db.collapsed then bg:Hide() else bg:Show() end
+    -- A style that fills the bar with a colour of its own lets go of being
+    -- solid once the bar's opacity is set.
+    local fill = Style().bar
+    frame.barBg:SetColorTexture(r, g, b, (fill and db.barAlpha) and 0 or (db.barAlpha or list) * scale)
+    if fill and frame.barFill then
+        local fr, fg, fb = RGB(fill)
+        frame.barFill:SetColorTexture(fr, fg, fb, (db.barAlpha or 1) * scale)
+    end
 end
 
 local border = frame:CreateTexture(nil, "BORDER")
@@ -788,6 +804,9 @@ titleBar:SetPoint("TOPRIGHT")
 titleBar:SetHeight(22)
 titleBar:EnableMouse(true)
 titleBar:RegisterForDrag("LeftButton")
+frame.barBg:SetAllPoints(titleBar)
+bg:SetPoint("TOPLEFT", titleBar, "BOTTOMLEFT")
+bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
 
 local title = TrackFont(titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"), "heading")
 title:SetPoint("LEFT", 8, 0)
@@ -914,6 +933,7 @@ local outline = MakeEdges(frame, 3)
 
 local barFill = titleBar:CreateTexture(nil, "BACKGROUND")
 barFill:SetAllPoints()
+frame.barFill = barFill
 
 local accentLine = titleBar:CreateTexture(nil, "ARTWORK")
 accentLine:SetPoint("TOPLEFT")
@@ -991,7 +1011,6 @@ local function ApplyStyle()
     PaintEdges(outline, style.outline)
 
     ShowIf(barFill, style.bar ~= nil)
-    if style.bar then barFill:SetColorTexture(RGB(style.bar)) end
     ShowIf(accentLine, style.accentLine ~= nil)
     if style.accentLine then accentLine:SetColorTexture(RGB(style.accentLine)) end
     ShowIf(divider, style.divider ~= nil)
@@ -1256,7 +1275,7 @@ end
 
 -- The label and dropdown on the options page, below `anchor`.
 function ns.Layouts.Controls(page, anchor)
-    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
     label:SetText("Take position and size from")
     local dropdown = ns.Layouts.Dropdown(page, ns.Layouts.Load)
@@ -1919,6 +1938,25 @@ local function SetBackgroundAlpha(percent)
     return percent
 end
 
+-- The title bar's own opacity; nil lets it follow the list's again.
+function ns.SetBarAlpha(percent)
+    TurnInQueueDB.barAlpha = percent and math.max(0, math.min(100, math.floor(percent))) / 100 or nil
+    ApplyLook()
+end
+
+function ns.BarAlphaText()
+    local own = TurnInQueueDB.barAlpha
+    return own and ("%d%% opaque"):format(math.floor(own * 100 + 0.5)) or "as the list"
+end
+
+-- /... baralpha <n>, or "list" to follow the list. False when it is neither.
+function ns.BarAlphaCommand(arg)
+    local n = tonumber(arg)
+    if not n and arg ~= "list" then return false end
+    ns.SetBarAlpha(n)
+    return true
+end
+
 ns.Refresh = Refresh
 
 -- ------------------------------------------------------------
@@ -1932,13 +1970,73 @@ ns.Refresh = Refresh
 
 local settingsCategory
 
+-- A group's heading on the options page, with a line out to the edge. Returns
+-- where the group's first row goes. (Copied between the three addons.)
+function ns.OptionsHeading(page, y, text)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 14, y - 6)
+    label:SetText(text)
+    local line = page:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(1, 0.82, 0, 0.25)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", label, "RIGHT", 8, 0)
+    line:SetPoint("RIGHT", page, "RIGHT", -16, 0)
+    page.headings = page.headings or {}
+    table.insert(page.headings, label)
+    return y - 24
+end
+
+-- The options page scrolls when it is taller than the window. The controls
+-- go on the returned body, and `build` returns how far down they reach.
+-- (Copied between the three addons.)
+function ns.OptionsScroll(page, name, build)
+    local scroll = CreateFrame("ScrollFrame", name, page, "UIPanelScrollFrameTemplate")
+    scroll.scrollBarHideable = true
+    scroll:SetPoint("TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+    local body = CreateFrame("Frame", nil, scroll)
+    body:Hide()
+    body:SetSize(600, 600)
+    scroll:SetScrollChild(body)
+    page.body = body
+    body:SetHeight(-build(body))
+
+    -- The open lists would be cut off at the scroll frame's edge, so they
+    -- belong to the page, and close when it scrolls.
+    local lists = { body.styleDropdown.list, body.layoutDropdown.list }
+    for _, list in ipairs(lists) do
+        list:SetParent(page)
+        list:SetFrameStrata("FULLSCREEN_DIALOG")
+    end
+    scroll:HookScript("OnVerticalScroll", function()
+        for _, list in ipairs(lists) do list:Hide() end
+    end)
+
+    local function Fit()
+        local width, height = scroll:GetWidth() or 0, scroll:GetHeight() or 0
+        if width > 0 then body:SetWidth(width) end
+        local bar = _G[name .. "ScrollBar"]
+        if bar then
+            if body:GetHeight() > height + 1 then bar:Show() else bar:Hide() end
+        end
+    end
+    scroll:HookScript("OnSizeChanged", Fit)
+    page:SetScript("OnShow", function() body:Show(); Fit() end)
+    page:SetScript("OnHide", function() body:Hide() end)
+    return body
+end
+
 local function BuildSettingsPage(page)
     local heading = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 16, -16)
     heading:SetText("Turn-In Queue")
+    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", heading, "RIGHT", 12, -1)
+    hint:SetText("Settings are saved per character.")
 
     local boxes = {}
-    local function Checkbox(key, label, y)
+    local y = -40
+    local function Checkbox(key, label)
         local box = CreateFrame("CheckButton", "TurnInQueueSettings" .. key .. "Check", page,
             "UICheckButtonTemplate")
         box:SetPoint("TOPLEFT", 10, y)
@@ -1957,25 +2055,38 @@ local function BuildSettingsPage(page)
         boxes[key] = box
         page[key] = box
         page[key .. "Label"] = text
+        y = y - 24
     end
 
-    Checkbox("shown", "Show the turn-in queue", -48)
-    Checkbox("autoUntrack", "Untrack completed quests from Blizzard's tracker", -74)
-    Checkbox("untrackDeliveries", "Untrack delivery quests too (complete on accept)", -100)
-    Checkbox("showLater", "Show parked quests, dimmed, at the bottom", -126)
-    Checkbox("openMap", "Open the quest log on a click (can cause blocked-action errors)", -152)
-    Checkbox("compact", "Compact: XP and pending XP on Blizzard's XP bar", -178)
-    Checkbox("hideInRaid", "Hide the turn-in queue in a raid group", -204)
+    y = ns.OptionsHeading(page, y, "Panel")
+    Checkbox("shown", "Show the turn-in queue")
+    Checkbox("compact", "Compact: XP and pending XP on Blizzard's XP bar")
+    Checkbox("hideInRaid", "Hide the turn-in queue in a raid group")
+    Checkbox("openMap", "Open the quest log on a click (can cause blocked-action errors)")
 
-    local function Stepper(key, y, step, get, set)
-        local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        label:SetPoint("TOPLEFT", 14, y)
+    y = ns.OptionsHeading(page, y, "Quests")
+    Checkbox("autoUntrack", "Untrack completed quests from Blizzard's tracker")
+    Checkbox("untrackDeliveries", "Untrack delivery quests too (complete on accept)")
+    Checkbox("showLater", "Show parked quests, dimmed, at the bottom")
+    local clear = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    clear:SetSize(180, 22)
+    clear:SetPoint("TOPLEFT", 14, y - 4)
+    clear:SetText("Put parked quests back")
+    clear:SetScript("OnClick", function()
+        for questID in pairs(TurnInQueueDB.later) do TurnInQueueDB.later[questID] = nil end
+        Refresh()
+    end)
+    y = y - 32
+
+    local function Stepper(key, top, step, get, set)
+        local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", 14, top)
         page[key] = label
 
         local minus = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
         minus:SetSize(24, 20)
         minus:SetText("-")
-        minus:SetPoint("TOPLEFT", 200, y + 5)
+        minus:SetPoint("TOPLEFT", 200, top + 5)
         minus:SetScript("OnClick", function() set(get() - step); page.refresh() end)
 
         local plus = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
@@ -1985,33 +2096,24 @@ local function BuildSettingsPage(page)
         plus:SetScript("OnClick", function() set(get() + step); page.refresh() end)
     end
 
-    local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    styleLabel:SetPoint("TOPLEFT", 14, -242)
+    y = ns.OptionsHeading(page, y, "Look")
+    local styleLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    styleLabel:SetPoint("TOPLEFT", 14, y - 6)
     styleLabel:SetText("Style")
-    page.styleDropdown = StyleDropdown(page, 58, -237, function(name)
+    page.styleDropdown = StyleDropdown(page, 58, y - 1, function(name)
         SetStyle(name)
         page.refresh()
     end)
 
-    Stepper("fontLabel", -272, 1, FontSize, SetFontSize)
-    Stepper("alphaLabel", -296, 5,
+    Stepper("fontLabel", y - 30, 1, FontSize, SetFontSize)
+    Stepper("alphaLabel", y - 54, 5,
         function() return (TurnInQueueDB.bgAlpha or 0.75) * 100 end,
         SetBackgroundAlpha)
+    Stepper("barAlphaLabel", y - 78, 5,
+        function() return (TurnInQueueDB.barAlpha or TurnInQueueDB.bgAlpha or 0.75) * 100 end,
+        ns.SetBarAlpha)
 
-    local clear = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-    clear:SetSize(180, 22)
-    clear:SetPoint("TOPLEFT", 14, -328)
-    clear:SetText("Put parked quests back")
-    clear:SetScript("OnClick", function()
-        for questID in pairs(TurnInQueueDB.later) do TurnInQueueDB.later[questID] = nil end
-        Refresh()
-    end)
-
-    local positionLabel = ns.Layouts.Controls(page, clear)
-
-    local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", positionLabel, "BOTTOMLEFT", 0, -18)
-    hint:SetText("Settings are saved per character.")
+    ns.Layouts.Controls(page, page.barAlphaLabel)
 
     function page.refresh()
         for key, box in pairs(boxes) do box:SetChecked(TurnInQueueDB[key] and true or false) end
@@ -2027,7 +2129,9 @@ local function BuildSettingsPage(page)
         page.fontLabel:SetText(("Text size: %d"):format(FontSize()))
         page.alphaLabel:SetText(("Background: %d%% opaque"):format(
             math.floor((TurnInQueueDB.bgAlpha or 0.75) * 100 + 0.5)))
+        page.barAlphaLabel:SetText("Title bar: " .. ns.BarAlphaText())
     end
+    return y - 128
 end
 
 local function RegisterSettingsPage()
@@ -2039,8 +2143,8 @@ local function RegisterSettingsPage()
     page.name = "Turn-In Queue"
     -- Built now rather than in OnShow: creating the controls while the panel
     -- was showing the page froze the game with the Controller UI.
-    BuildSettingsPage(page)
-    page:SetScript("OnShow", function(self)
+    local body = ns.OptionsScroll(page, "TurnInQueueSettingsScroll", BuildSettingsPage)
+    body:SetScript("OnShow", function(self)
         self.refresh()
     end)
 
@@ -2298,6 +2402,7 @@ function frame.Collapse.Apply()
     local db = TurnInQueueDB
     if not db then return end
     frame.Collapse.Paint()
+    ApplyBackground()
     if not frame.Collapse.minHeight then
         local _, minHeight = Dock.Bounds(frame)
         frame.Collapse.minHeight = minHeight
@@ -2675,6 +2780,13 @@ SlashCmdList["TURNINQUEUE"] = function(input)
                 MIN_FONT_SIZE, MAX_FONT_SIZE, FontSize()))
         end
 
+    elseif cmd == "baralpha" then
+        if ns.BarAlphaCommand(arg) then
+            Msg("title bar background: " .. ns.BarAlphaText() .. ".")
+        else
+            Msg("usage: /tiq baralpha <0-100>, or list to follow the list. Now: " .. ns.BarAlphaText() .. ".")
+        end
+
     elseif cmd == "alpha" then
         local n = tonumber(arg)
         if n then
@@ -2701,7 +2813,7 @@ SlashCmdList["TURNINQUEUE"] = function(input)
 
     else
         Msg("/tiq toggles the panel. Also: later show|hide|clear, " ..
-            "map, compact on|off, untrack on|off, deliveries on|off, auto on|off, style <name>, font <n>, alpha <n>, debug, " ..
+            "map, compact on|off, untrack on|off, deliveries on|off, auto on|off, style <name>, font <n>, alpha <n>, baralpha <n>, debug, " ..
             "colors, layout, reset.")
     end
 end

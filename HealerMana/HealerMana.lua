@@ -718,15 +718,73 @@ local function FontChoice()
     return nil, 0
 end
 
+-- Returns the file and size that were set.
 local function StyleText(text)
     local style = Style()
     local scale = (HealerManaDB.textSize or 100) / 100
     local file, boost = FontChoice()
+    local size = math.floor(((baseSize or 12) + boost) * scale + 0.5)
     local ok, set = false, false
-    if file then ok, set = pcall(text.SetFont, text, file, ((baseSize or 12) + boost) * scale, baseFlags or "") end
-    if not ok or set == false then pcall(text.SetFont, text, baseFile, (baseSize or 12) * scale, baseFlags) end
+    if file then ok, set = pcall(text.SetFont, text, file, size, baseFlags or "") end
+    if not ok or set == false then
+        file, size = baseFile, math.floor((baseSize or 12) * scale + 0.5)
+        pcall(text.SetFont, text, file, size, baseFlags)
+    end
     local hex = HealerManaDB.textColor or style.text
     if hex then text:SetTextColor(RGB(hex)) else text:SetTextColor(1, 1, 1) end
+    return file, size
+end
+
+-- A font file set directly has only its own letters, and Barlow, Cinzel and
+-- the game's have no Cyrillic. The names get a family, where the client picks
+-- the file by the letters. One per file and size.
+local ALPHABETS = {
+    { "korean", "Fonts\\2002.TTF" },
+    { "simplifiedchinese", "Fonts\\ARKai_T.ttf" },
+    { "traditionalchinese", "Fonts\\bLEI00D.ttf" },
+    { "russian", "Fonts\\FRIZQT___CYR.TTF" },
+}
+local HAS_CYRILLIC = {
+    [FONT_DIR .. "AlegreyaSans-Regular.ttf"] = true,
+    [FONT_DIR .. "PT_Sans-Narrow-Web-Regular.ttf"] = true,
+    [FONT_DIR .. "SourceSans3-Regular.ttf"] = true,
+}
+local families, familyCount = {}, 0
+
+local function FontFamily(file, size)
+    if not (CreateFontFamily and file) then return nil end
+    local key = file .. "|" .. size
+    if families[key] == nil then
+        families[key] = false
+        familyCount = familyCount + 1
+        local flags = baseFlags or ""
+        local members = { { alphabet = "roman", file = file, height = size, flags = flags } }
+        for _, a in ipairs(ALPHABETS) do
+            local own = a[1] == "russian" and HAS_CYRILLIC[file]
+            table.insert(members, { alphabet = a[1], file = own and file or a[2], height = size, flags = flags })
+        end
+        local ok, family = pcall(CreateFontFamily, "HealerManaFont" .. familyCount, members)
+        if ok and family then families[key] = family end
+    end
+    return families[key] or nil
+end
+
+local function StyleName(row, file, size)
+    local family = FontFamily(file, size)
+    if family and row.nameFamily ~= family then
+        row.nameFamily = pcall(row.name.SetFontObject, row.name, family) and family or nil
+        -- The font object brings its own.
+        row.name:SetJustifyH("LEFT")
+        row.name:SetShadowColor(0, 0, 0, 1)
+        row.name:SetShadowOffset(1, -1)
+    end
+    if not family or row.nameFamily ~= family then
+        row.nameFamily = nil
+        StyleText(row.name)
+        return
+    end
+    local hex = HealerManaDB.textColor or Style().text
+    if hex then row.name:SetTextColor(RGB(hex)) else row.name:SetTextColor(1, 1, 1) end
 end
 
 local function BarTexture()
@@ -744,8 +802,7 @@ end
 
 local function StyleRow(row)
     local style = Style()
-    StyleText(row.name)
-    StyleText(row.value)
+    StyleName(row, StyleText(row.value))
     if row.drinkTime then
         local file, size = row.value:GetFont()
         if not (file and pcall(row.drinkTime.SetFont, row.drinkTime, file, (size or 12) * 0.95, "OUTLINE")) then

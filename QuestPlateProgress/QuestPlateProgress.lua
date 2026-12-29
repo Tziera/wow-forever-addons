@@ -296,8 +296,48 @@ local function Anchor(plate)
     return Part(unitFrame, "healthBar") or Part(unitFrame, "HealthBarsContainer") or plate
 end
 
+-- A font file set directly has only its own letters, so a Cyrillic name came
+-- out as boxes. A family lets the client pick the file by the letters, which
+-- also works for the text it keeps secret in dungeons. One per text size.
+local ALPHABETS = {
+    { "korean", "Fonts\\2002.TTF" },
+    { "simplifiedchinese", "Fonts\\ARKai_T.ttf" },
+    { "traditionalchinese", "Fonts\\bLEI00D.ttf" },
+    { "russian", "Fonts\\FRIZQT___CYR.TTF" },
+}
+local families = {}
+
+local function FontFamily(romanFile, size)
+    if families[size] ~= nil then return families[size] end
+    families[size] = false
+    if CreateFontFamily then
+        local members = { { alphabet = "roman", file = romanFile, height = size, flags = "OUTLINE" } }
+        for _, a in ipairs(ALPHABETS) do
+            table.insert(members, { alphabet = a[1], file = a[2], height = size, flags = "OUTLINE" })
+        end
+        local ok, family = pcall(CreateFontFamily, "QuestPlateProgressFont" .. size, members)
+        if ok and family then families[size] = family end
+    end
+    return families[size]
+end
+
+local function ApplyFont(holder)
+    local size = QuestPlateProgressDB.fontSize
+    if holder.fontSize == size then return end
+    holder.fontSize = size
+    local family = FontFamily(holder.fontFile, size)
+    if not (family and pcall(holder.text.SetFontObject, holder.text, family)) then
+        holder.text:SetFont(holder.fontFile, size, "OUTLINE")
+    end
+    -- The font object brings its own.
+    holder.text:SetTextColor(1, 0.82, 0)
+    holder.text:SetJustifyH("CENTER")
+    holder.text:SetShadowColor(0, 0, 0, 1)
+    holder.text:SetShadowOffset(1, -1)
+end
+
 local function ApplyLook(holder)
-    holder.text:SetFont(holder.fontFile, QuestPlateProgressDB.fontSize, "OUTLINE")
+    ApplyFont(holder)
     holder.text:ClearAllPoints()
     local halfLine = QuestPlateProgressDB.fontSize / 2
     local y = QuestPlateProgressDB.y
@@ -313,8 +353,6 @@ local function Holder(plate)
     local holder = CreateFrame("Frame", nil, plate)
     holder:SetAllPoints()
     holder.text = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    holder.text:SetJustifyH("CENTER")
-    holder.text:SetTextColor(1, 0.82, 0)
     holder.fontFile = holder.text:GetFont() or "Fonts\\FRIZQT__.TTF"
     ApplyLook(holder)
     plate.questPlateProgress = holder
